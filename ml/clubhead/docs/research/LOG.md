@@ -6112,3 +6112,97 @@ against the documented zero-candidate camouflage frames, and see whether
 any of them produce a detection on the crop. That test requires no new
 labels, no new licence, and no on-device work, and would settle whether
 this is worth the Swift-side implementation before committing to it.
+
+---
+
+## 2026-11-29 (second run today) — Phantom-Insight: an LLM-fused video camouflage detector reports the largest accuracy jump over ZoomNeXt this log has found, but the mechanism itself rules out any on-device use
+
+**Rotation context:** Bullet 3 (small/low-contrast/camouflaged object
+detection in video, especially temporal/multi-frame methods). This log's
+last five entries covered bullets 4, 1, 5, 2, 4 in that order (GolfPose
+keypoint confirmation, an unverified Roboflow dataset flag, Wan2.2 video
+generation, DREB-Net, and this run's own predecessor, the Bristol
+pose-anchored recovery pass) — bullet 3 was the one not touched, so this
+run searched there. Tried bullet 1 again first (`universe.roboflow.com`
+for the `golf_lowlight` lead this log has flagged by name twice, on
+2026-11-07 and 2026-11-17, without ever reaching it) — still
+`getaddrinfo ENOTFOUND`, the same standing DNS block this log has hit on
+every single bullet-1 attempt since 2026-11-04. Per this log's own
+standing rule, an unreachable listing is not logged as a finding, so this
+run moved to bullet 3 instead.
+
+**What it is:** "Phantom-Insight: Adaptive Multi-cue Fusion for Video
+Camouflaged Object Detection with Multimodal LLM" (Hua Zhang, Changjiang
+Luo, Ruoyu Chen — Chinese Academy of Sciences; arXiv:2509.06422,
+submitted 2025-09-08). It is a genuinely different mechanism from every
+VCOD entry already in this log (Vcamba's Mamba kernel, EventVCOD's
+event-stream representation, YOLOV/YOLOV++'s cross-frame feature
+aggregation, YUV20K's trajectory-alignment module, SDDF's text-conditioned
+focusing): it runs the Segment Anything Model (SAM) for spatial masks,
+builds a temporal-spatial visual representation across frames, and fuses
+that with a text representation by concatenating both and feeding the
+result into the Qwen-2 multimodal LLM, which is fine-tuned with LoRA to
+do the actual foreground/background decoupling and final segmentation
+decision. Reported results (from the paper's own abstract, corroborated
+independently by two secondary reviews of the same numbers): on MoCA-Mask
+it beats ZoomNeXt — already logged in this file on 2026-11-16 as the
+field's prior state-of-the-art VCOD network — by +16.3% on Fβ^w, +15.3%
+on mDice, and +10.6% on mIoU, with reported generalization to CAD2016.
+
+**URL:** https://arxiv.org/abs/2509.06422 (abstract page; `arxiv.org`
+itself is DNS-blocked from this session, the same standing gap logged
+repeatedly since 2026-11-04, so the paper's full text could not be read
+directly). Summarized here from two independent secondary sources that
+quote the same architecture description and the same MoCA-Mask numbers
+(a paper-review site and a paper-aggregator site, both also DNS-blocked
+from this session when fetched directly, so used only via WebSearch's
+own result snippets, not a direct read of either).
+
+**Licence — verbatim:** Not found. Searched specifically for a code or
+weights release (`"2509.06422" code weights release huggingface`, plus a
+direct author-name GitHub search) and found no repository, no Hugging
+Face model card, and no code-availability statement anywhere in the
+search results — only the arXiv listing and third-party review/aggregator
+pages. **Commercial use: not assessable — there is nothing to licence.**
+This is a harder dead end than the GPL/AGPL entries already in this log,
+where at least the code exists to read for ideas.
+
+**Which failure mode this addresses:** Camouflage, and by the largest
+reported margin over a named prior-art baseline this log has found for
+that failure mode — ZoomNeXt itself was the strongest VCOD network
+already on record here, and this claims a double-digit-percent jump over
+it on the standard benchmark.
+
+**Why it matters for this model specifically — and why that's academic
+for this model specifically:** The margin is real signal that
+LLM-mediated multi-cue fusion is a genuinely more powerful mechanism for
+exactly this project's hardest problem (zero candidate detections on a
+sharp frame) than pure-vision VCOD architectures. But the mechanism itself
+is the opposite of deployable here: this project ships a single YOLO11n
+CoreML model on-device; Phantom-Insight's pipeline requires running SAM
+(itself a heavyweight segmentation model) *and* a Qwen-2 multimodal LLM
+per frame, with no parameter count, latency, or FPS figure reported in
+any source found this run. Even in the best case where the LLM is a small
+Qwen-2 variant, an LLM-in-the-loop video pipeline is not something
+`coremltools` exports or a phone's Neural Engine runs at video framerate
+today, and there is no code to even attempt a cut-down or distilled port.
+Every prior VCOD architecture entry in this log (Vcamba, YOLOV/YOLOV++,
+STF, RFR) was at least a candidate for eventual CoreML conversion; this
+one is not, by design — it is reinforcing evidence that the field's
+state-of-the-art direction for camouflage is moving toward heavier, not
+lighter, making a from-scratch lightweight implementation of this
+project's own camouflage fix a comparatively more realistic path than
+tracking this line of research for a portable technique.
+
+**Effort vs. payoff:** Low effort to verify (one arXiv ID, two
+corroborating secondary-source searches, one code-search sweep; no repo
+to fetch since none exists), near-zero payoff for this project today.
+Worth logging once, as the clearest data point yet that top-line VCOD
+accuracy gains in the literature are increasingly coming from
+general-purpose-model fusion (SAM + an LLM) rather than from
+purpose-built lightweight detectors — which argues against spending
+future runs chasing the newest VCOD leaderboard entry for an on-device
+win, and toward this log's own already-logged lightweight, licence-clean
+leads (e.g. `VNGenerateOpticalFlowRequest`, 2026-11-18; BoT-SORT's GMC,
+2026-11-15) as the more realistic camouflage path for this specific
+pipeline.
