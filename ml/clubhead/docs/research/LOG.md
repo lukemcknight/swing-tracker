@@ -6206,3 +6206,86 @@ win, and toward this log's own already-logged lightweight, licence-clean
 leads (e.g. `VNGenerateOpticalFlowRequest`, 2026-11-18; BoT-SORT's GMC,
 2026-11-15) as the more realistic camouflage path for this specific
 pipeline.
+
+---
+
+## 2026-11-29 (third run today) — FiftyOne (Voxel51): an Apache-2.0, actively-maintained data-curation tool with native per-bounding-box embedding search, checked directly as a way to systematically mine this project's own footage for camouflage/blur hard examples instead of relying on manual visual inspection
+
+**What it is:** FiftyOne, an open-source Python library and local visual app
+for building and auditing computer-vision datasets. Its "Brain" module
+exposes `compute_similarity()`, `compute_uniqueness()`, `compute_mistakenness()`,
+and `compute_visualization()` (embedding-space UMAP/t-SNE plots), all of
+which accept a `patches_field`/`roi_field` argument — meaning embeddings and
+hardness/uniqueness scores can be computed per labeled bounding-box crop
+(e.g. per clubhead box) rather than only per whole frame. There's also a
+dedicated `compute_patch_embeddings()` for turning object crops into
+embedding vectors directly.
+
+**URL:** https://github.com/voxel51/fiftyone (PyPI: https://pypi.org/project/fiftyone/)
+
+**Licence:** Apache License, Version 2.0 (fetched the repo's own `LICENSE`
+file directly — header reads "Apache License" / "Version 2.0, January
+2004" / `http://www.apache.org/licenses/`; copyright line in the appendix
+is "Copyright 2017-2026, Voxel51, Inc."). Apache-2.0 permits commercial
+use; conditions are limited to preserving notices and marking changed
+files. **Commercial use: permitted.**
+
+**Verification performed:** Fetched the GitHub repo page directly
+(Apache-2.0 badge + linked LICENSE file, 34,173 commits, 199 open PRs —
+clearly active, not abandoned) and the raw `LICENSE` file content.
+Confirmed on PyPI directly: latest release is **1.22.1, dated 2026-09-29**
+(two months before this run), `pip install fiftyone` ships both a wheel
+and sdist, requires Python ≥3.10 — genuinely installable today, no signup
+or cloud account required for local/offline use (a separate Voxel51 cloud
+product exists but is optional). Could not fetch `docs.voxel51.com`
+directly (DNS-blocked for this session, same standing gap this log has
+hit for every non-GitHub, non-developer.apple.com, non-PyPI host since
+2026-11-04), so the `patches_field`/`roi_field`/`compute_patch_embeddings`
+API details above come from WebSearch result snippets of the official
+docs and a Voxel51 engineering blog post, not a direct read of the API
+reference — flagged as the one unverified-by-direct-fetch detail in this
+entry, though two independent snippets (the user guide page and the blog
+post) agree on the same parameter name and behavior.
+
+**Which failure mode this addresses:** Both, but as a data-engine
+force-multiplier rather than a model or dataset fix. For camouflage: the
+repo's own failure analysis today is manual visual inspection of failing
+frames (per `v1-failure-analysis.md`); patch-embedding similarity search
+would let that inspection scale — cluster the full corpus of clubhead
+crops (or zero-detection frames) by embedding, and the "dark clubhead
+against dark clothing/foliage" cases should cluster together,
+distinguishable from ordinary false negatives, without hand-reviewing
+every frame. For motion blur: `compute_uniqueness()` or a similarity
+search seeded with a few known-blurred crops could surface the rare
+genuinely-blurred examples already in the 54%-Roboflow / 29%-own-footage
+corpus that the elongation-ratio statistic says are scarce (median 1.60,
+p90 3.01) — turning "we don't have enough blurred examples" into "here
+are the N most blur-like crops we already have, labeled or not, ranked."
+
+**Why it matters for this model specifically:** This project's stated
+problem isn't just "no blur-robust architecture" and "no camouflage
+network" (both heavily explored in prior entries in this log) — it's that
+only ~29% of training data is the app's own phone footage, and the
+indoor/low-light regime where blur is expected has never been measured at
+all because the existing `indoor_test` set is quarantined as unusable.
+Before training a different architecture or buying/shooting a new
+dataset, a Brain-style similarity/uniqueness pass over whatever footage
+already exists (including the quarantined indoor set, and any ad hoc
+phone clips not yet in the labeled corpus) would tell the team, cheaply
+and locally, whether it already has usable camouflage/blur examples it
+hasn't surfaced yet, before escalating to data acquisition or architecture
+changes.
+
+**Effort vs. payoff:** Low-to-medium effort — `pip install fiftyone`,
+ingest the existing (gitignored) image corpus plus the quarantined
+`indoor_test` set, run `compute_similarity`/`compute_uniqueness` with
+`patches_field` set to the ground-truth clubhead boxes, and eyeball the
+resulting embedding plot and crop clusters; no model training or
+GPU-heavy step required to get a first read. Payoff is indirect — this
+doesn't fix either failure mode by itself, and the actual value depends
+entirely on what the mining turns up in data this log has no visibility
+into (it could reveal the corpus already has latent blur/camouflage
+examples worth re-labeling, or it could come back empty and simply
+confirm the gap is real) — but it's one of the cheapest, lowest-risk ways
+this log has found to make that check before committing to any of this
+log's more expensive architecture or dataset leads.
