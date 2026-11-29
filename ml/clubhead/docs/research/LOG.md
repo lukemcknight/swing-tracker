@@ -6289,3 +6289,81 @@ examples worth re-labeling, or it could come back empty and simply
 confirm the gap is real) — but it's one of the cheapest, lowest-risk ways
 this log has found to make that check before committing to any of this
 log's more expensive architecture or dataset leads.
+
+---
+
+## 2026-11-29 (fourth run today) — FCHNet: a genuinely lightweight (EfficientNet-B0-backbone, 4-5M param) frequency-domain camouflaged-object detector, checked directly — real code and weights, but explicitly research-only
+
+**What it is:** FCHNet ("Frequency-Guided Cross-Domain Alignment for
+Lightweight Camouflaged Object Detection"), a 2026 camouflaged-object-detection
+(COD) network submitted to *Multimedia Systems* (not yet peer-reviewed —
+the repo's own BibTeX says citation details will follow acceptance). Unlike
+every COD architecture this log has previously logged (ZoomNeXt, SDDF,
+Phantom-Insight, GenCAMO-DB, YUV20K), it isn't built around a heavier
+foundation model, a transformer, or temporal fusion — it's a CNN
+(EfficientNet-B0 backbone) with two frequency-domain modules: Wavelet
+Feature Refinement (splits features into low/high-frequency subbands) and
+Cross-domain Frequency Alignment (reconciles DCT-derived priors, computed
+from the YCbCr image, with those wavelet subbands), plus a boundary-aware
+decoder.
+
+**URL:** https://github.com/carbonsir/FCHNet
+
+**Licence:** Fetched the repo directly. The licence badge and README both
+read, verbatim: "This repository is released for academic research
+purposes only." and "Commercial use is not permitted without permission
+from the authors." There is no separate LICENSE file in the listed
+tree — the restriction is stated only in the README/badge. **Commercial
+use: explicitly not permitted.**
+
+**Verification performed:** Fetched the GitHub repo page directly (not a
+search snippet). Confirmed: 59 commits, source code present (`Model/`
+with named modules — `CFA.py`, `DeBlock.py`, `EdgeFT.py`,
+`EfficientNet.py` — plus `train.py`/`inference.py`/`evaluate.py`/
+`config.py`), a detailed README with real install/train/eval
+instructions (PyTorch 2.5.1, CUDA 12.1). Pretrained weights and
+prediction maps are *not* in the repo itself — they're hosted externally
+on Google Drive and Baidu Pan, so "downloadable today" holds for the code
+but is one hop further for the weights. Efficiency table (384×384,
+RTX 3090, batch 1): FCHNet-T 4.13M params/1.52G FLOPs/90 FPS, FCHNet-S
+4.69M params/1.68G FLOPs/90 FPS, FCHNet-L 5.35M params/2.09G FLOPs/88 FPS.
+No mobile/edge/CoreML benchmark exists — the FPS figures are desktop-GPU
+only, so "lightweight" here is relative to other COD papers, not a
+confirmed on-device number.
+
+**Which failure mode this addresses:** Camouflage. It's the first COD
+architecture this log has found whose own parameter count (4-5M) is in
+the same order of magnitude as YOLO11n itself (~2.6M), rather than the
+ZoomNeXt/SDDF/Phantom-Insight class this log already ruled out as too
+heavy or foundation-model-dependent for an on-device CoreML budget. The
+mechanism — frequency-domain (wavelet + DCT) cues rather than RGB
+appearance or motion — is also a structurally different signal from every
+other camouflage lead in this log (temporal/optical-flow-based
+VNGenerateOpticalFlowRequest, pose-anchored recovery passes, SAM-based
+fusion), which matters because this project's camouflage failures are
+described as occurring in visually sharp frames where appearance alone
+already fails.
+
+**Why it matters for this model specifically:** It doesn't close the gap
+by itself — the licence blocks using the code or weights as-is, and no
+on-device benchmark exists — but it's evidence that a frequency-domain
+auxiliary branch is achievable at a parameter budget this project could
+plausibly afford to graft onto or alongside YOLO11n, which is a different
+conclusion from this log's recurring finding (most recently stated
+2026-11-26 re: Phantom-Insight) that state-of-the-art COD is trending
+toward heavier models. If this project ever builds its own camouflage fix
+from scratch rather than adopting a third-party one, FCHNet's two modules
+(wavelet subband split; DCT-prior cross-domain alignment) are a concrete,
+small-footprint architectural reference to reimplement independently of
+its licence — reimplementing the *idea* from a paper's description is not
+bound by the original repo's licence the way reusing its code or weights
+would be, though that would still be new engineering work, not a drop-in.
+
+**Effort vs. payoff:** Low effort to verify (one GitHub fetch, no account
+or signup needed). Payoff is low today — the licence forecloses direct
+reuse, the weights aren't even in the repo, and there's no mobile
+benchmark to say the FPS numbers would survive a CoreML export — but
+medium-to-useful as a reference architecture if this project later
+commits to building its own lightweight frequency-domain camouflage
+branch, since it's now the smallest-footprint concrete design this log
+has found for that specific approach.
