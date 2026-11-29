@@ -5990,3 +5990,125 @@ same blocker, not a clean one.
   quantitative evidence — arxiv being blocked means I'm going on the
   architecture description alone, not measured numbers. This is a licence
   dead end to log and move past, not a near-term fix.
+
+---
+
+## 2026-11-29 — "Detecting Common Golfing Faults" (Martin, Clark, Keshtmand; Univ. of Bristol): a published, measured "recovery pass" that re-queries a zoomed crop around a pose-predicted clubhead location, lifting frame coverage from ~62% to ~86% on their own pipeline
+
+**Rotation context:** The chain's most recent entries landed on bullet 2/3
+(DREB-Net, 2026-11-28, blur+restoration architecture) and bullet 1/4/5
+(2026-11-27, four runs across datasets, GolfPose keypoints, a Roboflow
+dataset lead, and Wan2.2 video generation). This run rotated to bullet 4
+(golf-specific pose/club tracking papers) and found something that turned
+out to double as a concrete bullet-3 (camouflage) technique, not just a
+dataset/benchmark citation like most prior bullet-4 entries (GolfPose,
+GolfDB, CADDIE).
+
+**What it is:** A preprint, "Detecting Common Golfing Faults Using AI and
+Video-Derived Biomechanical Features" (Oliver Martin, Jeff Clark, Nawid
+Keshtmand — University of Bristol), submitted 8 Nov 2026. The pipeline
+tracks body pose (MediaPipe) and the clubhead (a YOLO11 detector
+fine-tuned on 700 hand-labelled frames) in a body-centred coordinate
+frame, then classifies two swing faults — over-the-top and early
+extension — with shallow boosted trees from the tracked kinematics
+(cross-validated ROC-AUC 0.975 and 0.911 on 160 and 143 swings from
+public sources).
+
+The part that matters for this project is not the fault classifier — it's
+their **clubhead-tracking inference recipe**: the detector runs a first
+pass on the full frame at 640px with confidence threshold 0.10; wherever
+that pass is weak or misses, a **recovery pass re-crops tightly around the
+pose-predicted clubhead location and re-runs detection on that zoomed
+crop**. Per the authors' own reported numbers, this lifts the median share
+of frames with a detected clubhead from ~62% to ~86% — strikingly close to
+this project's own independently-measured 85.9% software-selection
+ceiling, though that is a coincidence of two different pipelines, not
+evidence the numbers would transfer directly.
+
+**URL:** https://arxiv.org/abs/2611.11515 (also https://arxiv.org/pdf/2611.11515,
+https://arxiv.org/html/2611.11515).
+
+**Licence:** **Not applicable — no code or data release found.** Searched
+directly for the three authors' names together with "golf," "github," and
+"repository"; no repository surfaced anywhere, and the paper does not
+describe its 700 training frames or its 160+143 evaluation swings as a
+public dataset (`public sources` means videos the authors assembled
+themselves, not a citable release). There is nothing to license here,
+only a described technique — same posture this log already used for DFRCP
+(2026-11-12) and SMBlurDetect (2026-11-24): the idea is free to
+reimplement, there is no third-party artifact to clear for commercial use.
+
+**Verification performed:** `arxiv.org`, `www.arxiv.org`, and
+`ar5iv.labs.arxiv.org` are all still DNS-blocked from this session — the
+same standing gap this log has recorded for arXiv specifically since
+2026-11-04 — so the PDF/HTML could not be fetched directly. This entry
+rests on two independent WebSearch passes whose returned figures agreed
+word-for-word on the method description and the specific numbers (640px
+first pass, confidence 0.10, ~62%→~86% recovery, 0.975/0.911 ROC-AUC,
+160/143 swings, 12.7s GPU / 42.3s CPU for a 104-frame clip), which is
+stronger corroboration than a single snippet but still not a direct read
+of the source. A separate, targeted search for a code repository under
+the authors' names came back empty (closest unrelated hits: GolfDB,
+`sanjeevs/golftracker`) — logged as "no code found," not proven to not
+exist. Also checked and ruled out as a byproduct of this run: PyPI's
+`golftracker` package (confirmed MIT-licensed and real via
+`pypi.org/pypi/golftracker/0.0.3/json` and its GitHub repo
+`sanjeevs/golftracker`, fetched directly) — its README admits automatic
+clubhead detection "usually fails" and requires hand-labelling with linear
+interpolation; not worth a full entry on its own, noted here so a future
+run doesn't re-spend time on it.
+
+**Which failure mode this addresses:** Camouflage, directly. This
+project's own documented failure signature is zero candidate detections
+at any confidence (down to 0.05) on sharp, well-lit frames — a small or
+low-contrast object getting diluted away by the time features reach the
+detection head. The recovery-pass mechanism attacks exactly that: when the
+first full-frame pass is weak, it doesn't lower the threshold further or
+give up, it changes the object's *effective resolution* by re-running
+inference on a tight crop around a plausible location. This is the same
+underlying lever as the already-logged SAHI entry (2026-11-12) — give the
+small object a bigger fraction of the tile/crop it's detected in — but a
+structurally different trigger: SAHI tiles the whole frame unconditionally
+every pass; this recovery pass is *conditional and targeted*, using a
+pose-derived location prior (the clubhead's expected position relative to
+the wrists/hands in a body-centred frame) instead of blind tiling. That
+could be cheaper at inference time than SAHI's fixed per-frame tile count,
+since it predicts where to look rather than slicing everywhere.
+
+**Why it matters for this model specifically:** Checked directly, not
+inferred: `ios-native/SwingSenseiNative/SkeletonOverlay.swift` already
+carries `left_wrist`/`right_wrist` pose keypoints (a `wristCenter(...)`
+helper and wrist-trail drawing exist today), and
+`ios-native/SwingSenseiNative/ClubHeadDetector.swift` already calls
+`VNCoreMLRequest(model: visionModel)` to run the exported clubhead model.
+Both halves this technique needs — a wrist-relative location prior and a
+CoreML detection call to re-run on a crop — already exist in this
+codebase, just not wired together. The change is architecturally cheap:
+run the existing YOLO11n CoreML model once on the full frame as today,
+and only when that pass misses (the project's own zero-candidate
+signature), re-run the same model on a crop anchored to the wrist
+keypoints `SkeletonOverlay.swift` already computes. No retraining, no new
+licence, no change to the exported `.mlmodel` — purely an inference-time
+control-flow addition around the `VNCoreMLRequest` call already in
+`ClubHeadDetector.swift`, similar in kind to the already-logged SAHI idea
+but cheaper to prototype first since it needs no third-party dependency
+and reuses pose data the app already computes, only a crop-and-rerun loop.
+
+**Effort vs. payoff:** Low-to-medium effort — this is reimplementation of
+a described technique, not a drop-in library (unlike SAHI), but the
+technique itself is simple (crop coordinates + a second inference call)
+and the project would need a pose/keypoint source for the hand or wrist
+position regardless, which may already exist in the iOS app's skeleton
+overlay. Payoff is plausible but unproven for this project: the ~62%→86%
+figure is the authors' own self-reported number on their own
+dataset/pipeline, not independently reproduced, and their domain (full
+golf swings filmed for fault analysis) is a reasonable but not identical
+match to this project's phone-video capture conditions. Before building
+the iOS-side crop-and-rerun loop, the cheap first test is the same one
+already recommended for SAHI: run the existing offline eval harness
+(`chdet.evaluate`) with a scripted recovery pass (crop around a hand-coded
+region of interest, or around the previous frame's detection if available)
+against the documented zero-candidate camouflage frames, and see whether
+any of them produce a detection on the crop. That test requires no new
+labels, no new licence, and no on-device work, and would settle whether
+this is worth the Swift-side implementation before committing to it.
