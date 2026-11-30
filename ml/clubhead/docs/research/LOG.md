@@ -6480,3 +6480,113 @@ and it adds "unify detection with a tracking/re-acquisition head on the
 same motion features" as a concrete design pattern worth remembering if
 this project ever scopes that multi-frame phase. Not a near-term action
 item on its own.
+
+---
+
+## 2026-11-30 (second run today) — D-FINE: a real-time, Apache-2.0 DETR variant that regresses box edges as a learned probability distribution and explicitly claims better localization on blurred edges than YOLO11 — but has no CoreML export anywhere, and DETR-family models have a documented Apple Neural Engine precision problem
+
+**Rotation context:** The prior entry today (YOLOFT/XS-VID) was bullet 3
+(temporal motion-fusion). This run deliberately pivoted away from bullet 3
+and first re-checked bullet 1 (commercial-licensed low-light/indoor/
+simulator golf datasets): WebSearch surfaced only more Roboflow Universe
+listings (`public-bezoe/golf-club---head-object-detection`,
+`learning-ut2sx/golf-t880f` claiming CC BY 4.0, `cz-qfz3m/golf-club-detection-9tyrv`,
+others) and the already-logged-but-unconfirmed `salo-levy-nlqrn/golf-driver-tracker`
+thread from 2026-11-27. `universe.roboflow.com` is still DNS-blocked from
+this session — confirmed again directly via `WebFetch` this run, not just
+`curl` — so none of these could be read past a search snippet, and none
+was logged as today's finding to avoid padding with another unverifiable
+Roboflow lead. Also checked and ruled out without logging: iOS
+`AVCaptureDevice.isLowLightBoostSupported`/`automaticallyEnablesLowLightBoost`
+(real API, but iOS-6-era, multiple developer reports that it silently
+returns `false` on modern devices, and no documented relationship to
+exposure duration or motion blur — too thin to log); YOLO-World/YOLOE
+(confirmed AGPL-3.0, same Ultralytics-chain wall already logged repeatedly).
+Pivoted to bullet 2 (blur-robust architectures) and found the entry below.
+
+**What it is:** D-FINE ("Redefine Regression Task in DETRs as Fine-grained
+Distribution Refinement," arXiv:2410.13842, Peng/Li/Wu/Zhang/Sun/Wu, USTC),
+a real-time DETR-family object detector. Instead of regressing each box
+edge as a single point estimate (what YOLO11 and every other detector in
+this log does), D-FINE's decoder refines a **probability distribution**
+over each edge's location, layer by layer, using non-uniform weighting
+functions for finer localization — a genuinely different mechanism from
+every other blur-architecture entry already in this log (frame-differencing
+fusion [YOLOMG, YOLOFT], deformable conv, recurrent refinement [RFR],
+deblur-then-detect [RT-Focuser, FMODetect, DeFMO], attention fusion across
+frames [STF], and rotational-blur-confined augmentation [DFRCP]) — this one
+is single-frame and architecture-only, with no temporal/multi-frame
+dependency at all.
+
+**URL:** https://github.com/Peterande/D-FINE (fetched directly: `LICENSE`
+and `README.md` both read first-hand via raw.githubusercontent.com, which
+this session can reach). Paper: https://arxiv.org/abs/2410.13842 (not
+read directly — `arxiv.org` is DNS-blocked, same standing gap as every
+prior run since 2026-11-04).
+
+**Licence, read directly from the repo's own `LICENSE` file, not a
+summary:** **Apache License, Version 2.0** — full standard Apache-2.0
+text, first line "Apache License Version 2.0, January 2004." **Commercial
+use is permitted.** This is a real license, confirmed from the file itself,
+not a Roboflow or Hugging Face third-party badge.
+
+**Verification performed:** Direct fetch of the repo's `LICENSE` and
+`README.md` via raw.githubusercontent.com. Confirmed non-stub, real,
+actively-benchmarked code: five size variants (N/S/M/L/X, 4M–62M params,
+COCO AP 42.8–55.8, T4/TensorRT latency 2.12–12.89ms), plus Objects365-
+pretrained and Objects365+COCO fine-tuned variants, a Papers with Code
+leaderboard entry, and a citable arXiv preprint. The README's own demo
+section explicitly states better localization precision for "blurred
+edges" than YOLO11, and lists motion blur, occlusion, low-light conditions,
+depth-of-field effects, and dense scenes as its named hard cases — this is
+the source's own framing, not this log's inference. **Did not verify:**
+any peer-reviewed publication venue (the BibTeX is an arXiv `@misc` entry
+only, unlike 2026-11-30's YOLOFT/TPAMI entry above); any quantitative
+blurred-edge benchmark number (the claim is demo-qualitative, not a
+reported metric); and — critically — **no CoreML, Apple, mobile, or
+on-device export path exists anywhere in the repo.** The only documented
+export/deployment paths are ONNX and TensorRT. A WebSearch for a D-FINE
+CoreML conversion found none. The closest evidence is Ultralytics' own
+documented finding (via their CoreML integration docs) that RT-DETR — a
+different but architecturally-related DETR-family real-time detector —
+loses FP16 accuracy when run Neural-Engine-only on CoreML and must fall
+back to `CPU_AND_NE`, unlike their YOLO exports; this is a real documented
+caveat about the DETR family broadly, not a D-FINE-specific test, and is
+reported here as exactly that level of evidence — a plausible risk
+signal, not a measured result.
+
+**Which failure mode this addresses:** Primarily motion blur (bullet 2),
+on the strength of the source's own explicit "blurred edges" claim.
+**Not** camouflage: "low-light conditions" in D-FINE's hard-case list is
+about illumination, not about a dark object blending into a similarly-
+dark, visually-sharp, well-lit background — the task brief's own
+camouflage evidence came from well-lit frames, so this entry should not be
+read as addressing bullet 1's failure mode, despite the surface-level
+overlap in wording.
+
+**Why it helps this model specifically:** Every blur-architecture idea
+already in this log either depends on a second frame (temporal/motion-
+fusion methods) or wraps a separate deblur stage around the detector. D-FINE's
+distribution-based box regression is the first entry here that targets
+blur as a single-frame *localization uncertainty* problem baked into the
+detection head itself — plausible fit for this project's own stated gap
+(median labelled elongation only 1.60, most boxes near-square) because a
+distributional head is, by construction, better suited to representing an
+uncertain, elongated, smeared edge than a point-estimate regression head
+is. That is a mechanism-level argument from this log, not a result D-FINE's
+own authors report about elongated boxes specifically — it should be
+weighed as a plausible hypothesis, not a confirmed fix.
+
+**Effort vs. payoff:** Low effort to verify (two direct file fetches,
+~20 minutes). Effort to adopt is high and the payoff is speculative: this
+project runs YOLO11n exported to CoreML on-device; swapping in a DETR-
+family architecture with zero existing CoreML export, a documented
+precision risk on the exact deployment target (Apple Neural Engine) for a
+sibling architecture, and GPU/TensorRT-only published latency numbers
+(nothing on mobile, nothing on CPU/ANE) would mean building an export
+pipeline from scratch with no evidence it clears real-time budget on an
+iPhone at any accuracy. Not recommended as a near-term replacement for
+YOLO11n. Logged because the distribution-based box-regression idea itself
+is a genuinely new mechanism this log has not captured, worth remembering
+if this project ever revisits its detection-head design independent of
+the backbone/export question.
