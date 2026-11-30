@@ -6590,3 +6590,108 @@ YOLO11n. Logged because the distribution-based box-regression idea itself
 is a genuinely new mechanism this log has not captured, worth remembering
 if this project ever revisits its detection-head design independent of
 the backbone/export question.
+
+---
+
+## 2026-11-30 (third run today) — ReLoBlur: a real, GitHub-hosted "local object motion blur" dataset with ground-truth blur masks, the closest structural match to this project's own blur problem yet found — but explicitly academic-use-only, confirmed directly, not inferred
+
+**Rotation context:** The first two runs today covered bullet 3 (YOLOFT/
+XS-VID, motion-fusion) and bullet 2 (D-FINE, architecture). This run first
+checked bullet 1 (datasets): a fresh WebSearch for golf-specific indoor/
+simulator-bay footage surfaced nothing beyond the same DNS-blocked
+Roboflow Universe listings and already-logged dead ends (GolfDB, CaddieSet,
+`salo-levy-nlqrn/golf-driver-tracker`), and a damilab/USTC-adjacent paper
+("Explainable Graph-Based Golf Swing Analysis Integrating Club and Body
+Keypoints for Ball Flight Outcome Prediction," Applied Sciences, April
+2026, DOI 10.3390/app16083813) that uses YOLO11m for club-head/grip
+keypoints on 321 real amateur swings — checked directly via WebSearch and
+the damilab GitHub org page (fetched directly: 14 repos, none containing
+this paper's code or dataset) and found to have **no downloadable dataset
+or code anywhere**, only the paper's own description; too thin to log on
+its own since it adds no technique, data, or licence this project could
+act on. This run then pivoted to bullet 2 (motion blur) with a different
+angle than architecture papers: a dataset/benchmark search specifically
+for "local" object-motion blur (one blurred object, sharp surroundings),
+the same structural framing the 2026-11-22 OMoBlur/OMDNet entry flagged as
+the closest conceptual match to this project's own clubhead-blur problem,
+but looking for a different candidate than that entry's Google-Drive/
+Baidu-hosted, licence-unknown dataset.
+
+**What it is:** **ReLoBlur** ("Real-World Deep Local Motion Deblurring,"
+Li, Zhang, Su, Shen, Xu — AAAI 2023), the first real-world dataset built
+specifically for *local* motion deblurring: a synchronized beam-splitting
+camera rig captures the same scene simultaneously at a long and a short
+exposure, so each blurred image has a genuinely-paired sharp ground truth
+of the *same* moment (not a different frame, not a synthetic blur kernel).
+The dataset ships with **Local Blur Masks** — a per-image binary mask of
+exactly which region is blurred — alongside the images themselves. The
+paper's own network, **LBAG** (Local Blur-Aware Gated network, with an
+LBAG+ variant built on a pretrained MIMO-UNet), is a real, runnable
+training/eval codebase.
+
+**URL:** https://github.com/LeiaLi/ReLoBlur (repo fetched directly — not
+a search-snippet summary). Paper: https://arxiv.org/pdf/2204.08179 /
+AAAI: https://ojs.aaai.org/index.php/AAAI/article/view/25215 (neither
+read directly — `arxiv.org` and `ojs.aaai.org` are both unreachable from
+this session, the same standing network gap logged since 2026-11-04;
+everything below comes from the GitHub README itself).
+
+**Licence — verbatim, read directly from the repo, not assumed:** The
+repo has **no `LICENSE` file** (confirmed: file listing and About section
+show none). The README's own and only usage statement, quoted verbatim:
+**"Important: ReLoBlur dataset can be only used for academic purposes!"**
+No licence is stated for the LBAG/LBAG+ code either — default copyright
+applies, all rights reserved. **Commercial use: explicitly not permitted**
+for the dataset (stated in the authors' own words, not inferred from a
+missing file), and not confirmed permitted for the code either. This
+project must not train or fine-tune on ReLoBlur, or ship anything derived
+from LBAG's weights, in the commercial app.
+
+**Which failure mode this addresses:** Motion blur, specifically and
+closely — closer than any prior blur dataset this log has logged (GOPRO/
+REDS are whole-frame camera-shake; OMoBlur's licence was never confirmed
+either way; DREB-Net/JFD3/SMBlurDetect are architecture or detector
+papers, not a masked real-world local-blur corpus). A per-image blur mask
+of one blurred region against an otherwise sharp background is structurally
+almost exactly this project's own camouflage-adjacent blur problem: a
+clubhead blurred while the rest of the swing frame (background, clothing,
+ball) stays sharp. Does not address camouflage.
+
+**Verification performed:** Fetched the GitHub repo directly and quoted
+the licence line and dataset statistics verbatim (2,405 images, 2,010
+train / 395 test, 2152×1436 native resolution with a 538×359 resized
+variant, scenes of "pedestrians, vehicles, parents and children, pets,
+balls, plants and furniture"). Confirmed the actual image/mask files are
+hosted on Google Drive and Baidu Cloud, not on GitHub itself — **not
+independently downloaded or opened from this session** (both hosts are
+outside this session's reachable network), so the dataset's real-world
+usability (image quality, whether "balls" means anything resembling a
+golf swing, whether the masks are tight or loose) is unverified beyond
+the README's own description. Did not verify the AAAI/arXiv paper body
+(both hosts blocked) or the LBAG/LBAG+ code's actual training behaviour —
+only confirmed the repo, its file listing, and its licence statement are
+real and current.
+
+**Why it matters for this model specifically:** It does not give this
+project anything to train on (explicitly academic-only) or ship (LBAG has
+no licence). The value is narrower and more honest than that: it is
+concrete evidence that "local object motion blur with a sharp background"
+is a defined, peer-reviewed research problem with its own purpose-built
+benchmark — not a niche this project invented by describing its own
+clubhead footage. If this project ever builds its own masked local-blur
+eval set (e.g. by hand-annotating blur regions on a handful of its own
+indoor/simulator clips once such footage exists), ReLoBlur's mask format
+and the beam-splitting paired-capture idea are a usable methodology
+reference, even though the data and code themselves are off-limits.
+
+**Effort vs. payoff:** Low effort (one direct GitHub fetch, no new
+tooling, ~15 minutes). Payoff is low and narrow given the licence: this
+is not a dataset or model to adopt, only a confirmation that the
+project's own "zero genuinely blurred clubheads in training" gap matches
+a real, named research problem, and a methodology note (paired long/
+short-exposure capture, explicit blur masks) worth remembering if this
+project ever designs its own indoor/low-light capture session for
+training data rather than relying on found footage. Not worth revisiting
+unless a future run can actually reach Google Drive/Baidu Cloud to inspect
+the real images, which would still only inform an eval methodology, never
+a training-data or shipped-model decision given the stated licence.
