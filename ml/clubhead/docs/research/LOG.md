@@ -6367,3 +6367,116 @@ medium-to-useful as a reference architecture if this project later
 commits to building its own lightweight frequency-domain camouflage
 branch, since it's now the smallest-footprint concrete design this log
 has found for that specific approach.
+
+---
+
+## 2026-11-30 — Branch correction, then: YOLOFT / XS-VID — an optical-flow-and-deformable-conv motion-fusion video detector, now published in IEEE TPAMI 2026, is the strongest peer-review signal yet that this log's "fuse motion with appearance" idea (YOLOMG, 2026-11-08) is worth building, not just a single preprint's claim
+
+**Branch-correction note, logged honestly rather than silently fixed:** An
+earlier run today pushed `research/clubhead-2026-11-30` directly off the
+pre-research-log baseline commit (`406f8cd`) instead of off the previous
+day's accumulated chain (`research/clubhead-2026-11-29`, tip `5edc9a4`), so
+its single entry (a Roboflow Universe "golf-club-tracking" / SwingTrace
+re-discovery) never saw this log's existing history. That dataset and
+licence claim (CC BY 4.0, ~11.5k images, workspace `club-head-tracking`) is
+**already logged here**, in more depth, on 2026-11-05 and corroborated a
+second time on 2026-11-26 — so it is not repeated. Following this log's own
+precedent from 2026-11-28 → `2026-11-28-corrected`, this run restarts from
+the correct base (`research/clubhead-2026-11-29`) under a `-corrected`
+branch name rather than force-pushing over the orphaned branch.
+
+**Network status, reconfirmed before searching:** `arxiv.org`,
+`universe.roboflow.com`, `huggingface.co`, `gitcode.com`,
+`*.github.io`, and `ms.copernicus.org` are all still DNS-blocked from this
+session (`getaddrinfo ENOTFOUND`) — the same standing gap this log has
+documented since 2026-11-04, now extended to two hosts (`gitcode.com`,
+`ms.copernicus.org`) not previously hit. Two leads from this run's own
+search (DFRCP/wheat-pest, and RIL-YOLO) turned out to already be logged
+here — 2026-11-12 (fourth run) and 2026-11-17 (second run) respectively —
+confirming the blocklist hasn't changed and this log's prior coverage of
+the motion-blur-architecture space is as thorough as it looks.
+
+**What it is:** XS-VID ("An Extremely Small Video Object Detection
+Dataset," arXiv:2407.18137) and its baseline model YOLOFT, from a
+different team than every other motion-fusion entry in this log
+(`gjhhust`, not `Irisky123`/YOLOMG or the GL-YOMO/`He` team already ruled
+out 2026-11-05). The paper has since been accepted to **IEEE TPAMI 2026**
+(DOI `10.1109/TPAMI.2026.3741044`), confirmed via the paper link in the
+code repo's own README — this is the first entry in this log where a
+motion-fusion-for-small-objects architecture has reached a top-tier
+peer-reviewed journal, rather than staying a preprint or a CVPR workshop
+submission. YOLOFT fuses a learned optical-flow correlation volume (an
+`alt_cuda_corr_sparse` CUDA op, RAFT-family in spirit) with DCNv3
+deformable convolution on an Ultralytics YOLO backbone, and is evaluated
+not just as a per-frame video detector (VID) but unified with MOT and SOT
+(single-object tracking) heads against the same features — i.e. detection,
+multi-object tracking, and single-object re-acquisition from one shared
+motion-aware representation, which is structurally close to this project's
+own need to both detect fresh and recover a lost lock.
+
+**URL:** https://github.com/gjhhust/YOLOFT (fetched directly — README and
+LICENSE read first-hand). Dataset: only reachable via
+`huggingface.co/datasets/lanlanlan23/XS-VID-v2` or a ModelScope mirror,
+both unreachable from this session.
+
+**Licence, read directly from the repo, not a summary:** the About section
+shows **AGPL-3.0**, and the README states verbatim: "AGPL-3.0; retained
+Ultralytics, BoTSORT and CUDA-operator notices apply. Auxiliary pretrained
+assets retain their original licenses." This is the same Ultralytics-chain
+AGPL-3.0 trap this log has now confirmed directly on `nishsm/golf-club-tracking`
+(2026-11-05), YCDa (2026-11-26), and others — **commercial use of the code
+itself is not permitted** for a closed-source app without open-sourcing the
+derivative, and the underlying dataset cannot even be inspected from this
+session to judge whether its licence terms (unstated here) would matter
+independently.
+
+**Verification performed:** Direct GitHub fetch of `gjhhust/YOLOFT` —
+confirmed real, non-stub code (`ultralytics/`, `third_party/boxmot/`,
+`tools/xsvid/` with `train_vid.py`/`eval_vid.py`/`track_botsort.py`,
+`config/`, `docs/`, `requirements.txt`, `LICENSE`), not merely a paper
+abstract. Confirmed the AGPL-3.0 licence text/badge directly from the
+repo's own `LICENSE` link, not a search snippet. Confirmed the TPAMI DOI
+from the README's own paper link. Did **not** verify: the dataset's actual
+image/video content, size, or class list (HF-gated); any inference-speed or
+on-device-latency number (none reported anywhere in the README — only
+accuracy: VID AP 29.3, Unified MOT TAO mAP 31.5, Unified SOT AUC/Precision@20
+59.63/81.35, modest absolute numbers that should not be oversold); and
+whether "extremely small object" in XS-VID's own framing means
+clubhead-scale or something smaller/larger — the repo page gave no object-size
+figure to compare against this project's own frame-area statistics.
+
+**Which failure mode this addresses:** Primarily camouflage (bullet 3) —
+same mechanism family as YOLOMG (motion as the discriminative signal when
+appearance is weak), but a structurally different and more sophisticated
+fusion (learned flow correlation + deformable conv, vs. YOLOMG's raw
+frame-difference map) and now with a published, unified detect+track head
+design. Only speculatively relevant to motion blur: deformable convolution
+can in principle adapt its receptive field to an elongated, smeared object,
+but nothing in this run's verification confirms that was tested or is even
+claimed by the authors — this is this run's own inference, not a result
+from the source, and should not be cited as if it were.
+
+**Why it helps this model specifically:** This project's own planned
+motion-fusion path (reimplement YOLOMG's idea from scratch against
+YOLO11n, since YOLOMG's own code is GPL-3.0) now has a second, independently-developed,
+peer-reviewed example of the same family succeeding well enough to clear
+TPAMI review — that's stronger evidence the general approach (not this
+specific GPL/AGPL code) is worth the engineering investment than a single
+2026-11-08 preprint-era repo was. It also demonstrates, concretely, that
+unifying per-frame detection with a lightweight re-acquisition/tracking
+head on shared motion features is a published, workable pattern — relevant
+to this project's own zero-candidate-frame recovery problem, not just its
+detection problem.
+
+**Effort vs. payoff:** Low effort to verify (one direct GitHub fetch,
+~15 minutes); this is a literature-corroboration finding, not a new tool
+to adopt. Payoff for direct code/dataset reuse is effectively zero — same
+AGPL-3.0 wall as most of this log's Ultralytics-derivative entries, and the
+dataset is gated behind a blocked host so it cannot even be inspected to
+judge relevance. The honest payoff is narrower and already captured above:
+it raises confidence that this log's own from-scratch motion-fusion
+recommendation (first made 2026-11-08) is backed by more than one example,
+and it adds "unify detection with a tracking/re-acquisition head on the
+same motion features" as a concrete design pattern worth remembering if
+this project ever scopes that multi-frame phase. Not a near-term action
+item on its own.
