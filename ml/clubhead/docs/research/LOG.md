@@ -6993,3 +6993,115 @@ primarily to close off "polarization" as a search direction with an
 honest, dated answer, and to flag the *mechanism* (privileged-modality-
 at-training-time, RGB-only-at-inference) as a pattern worth recognizing if
 a lighter-weight implementation of it surfaces later — not this one.
+
+---
+
+## 2026-12-01 (fourth run today) — SloMoDeblur: a new (2026), real-iPhone-captured, indoor-inclusive motion-blur/sharp image dataset — a second, larger, more recent sibling to the already-logged iPhoneBlur, for the same narrow deblur-preprocessing fine-tune/eval use
+
+**Rotation context:** Today's first three runs covered bullet 3 twice
+(CamSAM2, polarization-COD) and bullet 4 once (`golftracker`). This run
+deliberately went to bullet 2 (motion blur specifically) instead, since no
+run today had touched it. Also re-confirmed, rather than assumed, this
+log's standing network gap: `arxiv.org`, `web3.arxiv.org`,
+`huggingface.co`, `universe.roboflow.com`, `researchgate.net`,
+`scholar.google.com`, `themoonlight.io`, and `ui.adsabs.harvard.edu` are
+all still DNS-blocked (`getaddrinfo ENOTFOUND`) from this session via
+direct fetch; `github.com` remains reachable directly. Everything below
+therefore comes from WebSearch result snippets (which the search backend
+fetches server-side, outside this container's network policy) rather than
+a direct primary-source fetch — flagged honestly, not glossed over.
+
+**What it is:** "Deblurring in the Wild: A Real-World Image Deblurring
+Dataset from Smartphone High-Speed Videos" (also referred to by the
+authors as **SloMoDeblur**/SloMoBlur; Noki et al., University of Dhaka;
+arXiv:2506.19445). Built by recording real scenes on an **iPhone at
+240 fps** and averaging frames over a ~1-second window to synthesize a
+genuine long-exposure blur frame, with the middle high-fps frame kept as
+the pixel-aligned sharp ground truth — i.e. real optical/ISP blur from an
+actual phone capture pipeline, not a synthetic motion-blur kernel applied
+after the fact. Per the latest arXiv revision: 42,045 blur/sharp pairs at
+1920×1080, spanning 843 distinct scenes, explicitly covering **both
+indoor and outdoor** settings and multiple motion types (object motion,
+human activity, and camera shake, per the paper's own qualitative
+breakdown). Released with generation scripts on Hugging Face at
+`huggingface.co/datasets/masterda/SloMoBlur` (an independent mirror,
+`bilal898982/SloMoBlur`, also exists and was used for license
+cross-checking below).
+
+**URL:** https://arxiv.org/abs/2506.19445 ;
+https://huggingface.co/datasets/masterda/SloMoBlur
+
+**Licence.** **CC BY-SA 4.0** (Creative Commons Attribution-ShareAlike
+4.0 International) — permits commercial use, subject to attribution and
+a share-alike requirement on redistributed derivatives of the dataset
+itself. Confirmed via two independent sources that agree, neither of
+which is the primary host (both `arxiv.org` and `huggingface.co` are
+DNS-blocked from this session): (1) a WebSearch snippet quoting the
+paper's own stated terms ("the dataset is... released under the Creative
+Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+license"), and (2) the independent `bilal898982/SloMoBlur` mirror's own
+indexed dataset-card metadata, which lists `license: cc-by-sa-4.0`. The
+original `masterda/SloMoBlur` card's own YAML license tag could not be
+independently read (its indexed metadata surfaced only Croissant format
+details), so this rests on the mirror plus the paper's statement, not a
+direct read of the canonical card — one step short of this log's
+verbatim-LICENSE-file standard (e.g. the iPhoneBlur or OC-SORT entries),
+flagged as such rather than presented as fully settled. **Commercial use:
+permitted**, with the caveat that CC BY-SA's share-alike clause would
+bind any redistributed *derivative dataset* (not model weights trained on
+it, which is a separate, still-unsettled legal question this log is not
+positioned to resolve) to the same license.
+
+**Which failure mode this addresses:** Motion blur. No camouflage
+relevance — this is a generic-scene deblurring dataset with no object
+class or bounding-box annotations at all (same limitation as the
+already-logged iPhoneBlur).
+
+**Why it matters for this model specifically.** This is functionally a
+second entry in the same narrow bucket the 2026-11-23 iPhoneBlur entry
+opened: a real (not synthetic-kernel), licensable, phone-captured
+blur/sharp dataset to fine-tune or evaluate RT-Focuser, the one
+CoreML-viable deblur-preprocessing candidate this log has verified
+(2026-11-07). It is not redundant with iPhoneBlur, though — it is newer,
+roughly 5.7x larger (42,045 vs. 7,400 pairs), and, unlike iPhoneBlur
+(whose README/paper framing this log did not record as indoor-labeled),
+**explicitly states indoor coverage**. That matters disproportionately
+for this project: the task brief's own standing caveat is that indoor
+performance "has NEVER been measured" because the only indoor test set is
+quarantined as unusable, and real blur is expected specifically wherever
+exposure lengthens — indoor bays, overcast, evening, older phones. A
+dataset that already contains real indoor phone-motion-blur pairs is a
+free way to start probing the deblur-preprocessing question under
+indoor-like conditions before this project has any indoor footage of its
+own worth training on. The same honest limitation applies as to
+iPhoneBlur, though: it has zero clubhead examples, zero bounding boxes,
+and this log still has no evidence anywhere that running a deblur
+preprocessing stage ahead of YOLO11n actually changes this model's own
+zero-candidate failure rate — that experiment remains undone regardless
+of which blur/sharp dataset feeds it.
+
+**Verification performed.** WebSearch only (direct fetch blocked for
+every relevant host, see Rotation context). Cross-checked the dataset
+size/resolution/scene-count claim across two differently-worded queries
+that each independently returned "42,045" / "1920×1080" / "843 distinct
+scenes" (an earlier arXiv revision instead stated "50,000" pairs — the
+discrepancy is a real versioning difference between arXiv revisions, not
+a search error, and is noted rather than silently resolved in one
+direction). Confirmed the construction method (240fps iPhone capture,
+~1s frame-averaging, middle-frame sharp reference) and indoor/outdoor/
+motion-type coverage via a search snippet quoting the paper's own
+methods-section wording. License cross-checked against two independent
+sources as described above, not a single snippet.
+
+**Effort vs. payoff.** Low-moderate effort (five searches, zero
+successful direct fetches — the standing network gap, not this dataset,
+is the bottleneck). Payoff is real but narrow and incremental, not novel
+in kind: it extends, rather than opens, the deblur-preprocessing-dataset
+thread this log started with iPhoneBlur, with a larger and (for this
+project) more relevantly indoor-inclusive dataset, under a license that
+permits commercial use. It does not create a single clubhead training
+example, and does not answer whether deblur-preprocessing helps detection
+on this model at all — if that experiment is ever run, SloMoDeblur (for
+its indoor coverage) and iPhoneBlur (for its difficulty-stratified tiers)
+are now both free, license-clear candidates to fine-tune or evaluate
+RT-Focuser against before committing to either one alone.
