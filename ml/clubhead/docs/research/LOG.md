@@ -6903,3 +6903,93 @@ collected own-footage clips — and even then, it would need to be paired
 with careful manual boxing of the fast segment, not used end-to-end.
 Not a recommendation to adopt; logged because it is a real, verified,
 commercially-clean artifact this log had not yet checked under bullet 4.
+
+---
+
+## 2026-12-01 (third run today) — Polarization-based camouflaged object detection (CPGNet, IPNet/PCOD_1200, LGFN): a genuinely new 2026 sub-field for this log, checked and ruled out on code availability for all three, and on hardware for two of the three
+
+**Rotation context:** Today's first two runs covered bullet 3 (CamSAM2) and
+bullet 4 (`golftracker`). This run returns to bullet 3 (camouflage/temporal
+detection) via a search angle this log had never tried before —
+polarization imaging — rather than repeating the motion/optical-flow or
+foundation-model angles already covered extensively (ZoomNeXt, SDDF,
+GreenCOD, FCHNet, CamSAM2, SAMURAI, Vcamba, etc.). Confirmed by direct
+`grep` of this log before starting that "polariz" appears nowhere in the
+prior ~160 entries.
+
+**What it is:** Three distinct 2026 papers applying polarization imaging to
+camouflaged object detection (COD), the field's apparent newest sub-area:
+(1) **CPGNet** ("Conditional Polarization Guidance for Camouflaged Object
+Detection," arXiv 2603.30008, Mar 2026) — uses polarization maps to
+condition/guide RGB feature learning rather than fusing polarization as a
+parallel input; reports S-alpha 95.1 on a dataset called PCOD-1200. (2)
+**IPNet** — a "dual-flow network" paired with the **PCOD_1200** dataset
+itself (Mendeley Data, Dec 2025; 1,200 real polarization-camera images,
+970 train / 230 test). (3) **LGFN** ("Lightweight Gated RGB-Polarization
+Fusion with Modality-Availability Conditioning," arXiv 2609.12798) — the
+one method of the three with a stated **RGB-only inference route**: it is
+trained jointly on RGB+polarization and a modality-availability vector, so
+polarization data can supervise training while the deployed model can run
+on RGB alone. Its RGB-only route is benchmarked against PFNet, ZoomNet,
+SINet-V2, DGNet, and DepthSAM using a PVT-v2-B2 backbone.
+
+**URL:** CPGNet: https://arxiv.org/abs/2603.30008 (also mirrored at
+alphaxiv.org/abs/2603.30008). IPNet/PCOD_1200 dataset:
+https://data.mendeley.com/datasets/kyrc4ccym7 . LGFN: arXiv 2609.12798
+(https://arxiv.org/pdf/2609.12798).
+
+**Licence.** Not verified directly — `arxiv.org`, `www.alphaxiv.org`, and
+`data.mendeley.com` are all DNS-blocked from this session
+(`getaddrinfo ENOTFOUND`), the same standing gap this log has hit for
+every arXiv-hosted source since 2026-11-04. Could not fetch a LICENSE file
+or dataset terms page for any of the three. **Commercial-use status: not
+established — do not treat as cleared.**
+
+**Which failure mode this addresses:** Camouflage. All three methods are
+specifically about separating a low-contrast/camouflaged object from its
+background using polarization cues (surface-material polarization
+signatures differ even when color/luminance don't) — the exact appearance-
+based blind spot this project's zero-candidate-detection camouflage
+failures sit in.
+
+**Why it matters for this model specifically — and why it mostly doesn't.**
+Two of the three (CPGNet, IPNet) require a physical polarization-filter-
+array camera at *inference* time to produce a polarization map at all. No
+iPhone ships one — this is the identical hardware dead-end already reached
+for event cameras (2026-11-16) and implicitly for thermal/multispectral
+sensing: a real technique, structurally inapplicable to this project's
+deployment target, not a licensing or data problem. LGFN's RGB-only route
+is the one potentially relevant exception, since it needs no polarization
+hardware at inference — but it could not be verified at all (no code
+found, see below), and its PVT-v2-B2 backbone is ~25.4M parameters (per
+Hugging Face's own PVT-v2 model card), roughly **10x** this project's
+on-device YOLO11n (~2.6M params) — the same capacity-mismatch verdict this
+log already gave GreenCOD, SDDF, and ZoomNeXt. Even if LGFN's RGB-only
+route performs well, it is not a drop-in for this project's detector
+family as published.
+
+**Verification performed.** WebSearch only; direct fetch of all three
+primary sources failed (arxiv.org, alphaxiv.org, data.mendeley.com all
+DNS-blocked). Checked `github.com/search?q=...` directly (reachable) for
+"IPNet polarization camouflage" and "LGFN polarization camouflaged" —
+**zero repositories found for either search**, so no code could be
+inspected for any of the three methods. CPGNet's own listed "Code, Data
+and Media" links (CatalyzeX, DagsHub, Hugging Face, Papers with Code) were
+visible only as section headings in search results, with no resolved
+repository URL. PVT-v2-B2's 25.4M-parameter figure was independently
+confirmed via Hugging Face's and PaddleClas's model documentation (two
+sources agreeing), not taken from a single search snippet.
+
+**Effort vs. payoff.** Low effort to find and check (four searches, two
+failed direct fetches, two GitHub searches, ~20 minutes); payoff is
+essentially zero right now. CPGNet and IPNet are flatly inapplicable
+(wrong sensor, no iPhone has one). LGFN's RGB-only idea is conceptually
+interesting — using an extra modality only during training to make an
+RGB-only model better, which doesn't hit the hardware wall event cameras
+and polarization otherwise do — but there is no code to run, no licence
+confirmed, and the stated backbone is far outside this project's budget
+even if there were. Not recommended for any near-term work. Logged
+primarily to close off "polarization" as a search direction with an
+honest, dated answer, and to flag the *mechanism* (privileged-modality-
+at-training-time, RGB-only-at-inference) as a pattern worth recognizing if
+a lighter-weight implementation of it surfaces later — not this one.
