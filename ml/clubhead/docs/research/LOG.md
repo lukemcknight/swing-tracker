@@ -6802,3 +6802,104 @@ logged EfficientTAM/SAM2) becomes relevant; if every camouflage failure is
 cold-start from the clubhead's first appearance, this entire family of
 "propagate a known mask" techniques is a dead end for this specific
 problem and should stop being re-investigated.
+
+---
+
+## 2026-12-01 (second run today) — `sanjeevs/golftracker`: a real, MIT-licensed, hand-label-plus-linear-interpolation club-head tracker — not a detector, but a cheap way to speed up labeling this project's own real footage
+
+**Rotation context:** The first run today (CamSAM2) covered bullet 3
+(camouflage/temporal detection). This run rotated to bullet 4 (golf-specific
+pose/club tracking implementations) to avoid two consecutive runs on the
+same bullet. Before settling on this entry, also checked and rejected as
+not-new: `universe.roboflow.com` dataset leads (still DNS-blocked,
+`getaddrinfo ENOTFOUND`, same standing gap), `huggingface.co` and
+`arxiv.org` (both also `getaddrinfo ENOTFOUND` from this session — this is
+the first entry to confirm huggingface.co is blocked in addition to the
+already-documented roboflow/arxiv block), `ying-fu/LODDataset` (a low-light
+bright/dark image-pair dataset with a bright→low-light synthesis pipeline —
+rejected: no license file visible, data hosted only on Baidu Pan with no
+way to confirm the links still resolve, not golf/sports-specific, and the
+repo's own file listing shows only a README with no pipeline code actually
+present), and the CaddieSet paper at arXiv 2508.20491 (confirmed to be the
+same dataset already logged 2026-11-06, not a new one, despite a search
+snippet describing video collection).
+
+**What it is:** A small, real, installable Python package
+(`pip install golftracker`, PyPI) that processes a golf swing video in
+stages: MediaPipe Pose for golfer-body landmarks; hand-labeled Start/Top/
+Finish swing-phase poses; and club-head position, which the README states
+the current version "usually fails" to detect automatically and therefore
+requires the user to hand-label the club head in a sparse subset of
+frames via a `label_club_head` command. The remaining, unlabeled frames'
+club-head positions are then filled in by **linear interpolation** between
+the hand-labeled points. Results export to JSON for a separate, same-
+author package (`GolfTrainer`/`GolfCoach`) that does the swing analysis.
+This is not a detector and not a model — it is a semi-manual labeling
+aid.
+
+**URL:** https://github.com/sanjeevs/golftracker (repo fetched directly:
+README content, file listing, LICENSE.txt). Package page:
+https://pypi.org/project/golftracker/ (fetched directly: description,
+license field, author, full version history).
+
+**Licence:** MIT. Fetched `LICENSE.txt` directly from the repo
+(`raw.githubusercontent.com/sanjeevs/golftracker/master/LICENSE.txt`) and
+confirmed the full standard MIT text verbatim, copyright "(c) [2022]
+[Sanjeev Singh]": *"Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software..."*
+The PyPI page independently lists "MIT License" as the package's license
+field, matching the repo. **Commercial use: permitted.**
+
+**Which failure mode this addresses:** Neither directly. It does not
+detect a camouflaged clubhead and it does not handle motion blur any
+differently from a sharp frame — it just interpolates a straight line
+between two hand-marked points, which is a worse approximation during
+exactly the fast, curved part of the swing where this project's blur
+frames occur. Its relevance is indirect: it is a candidate tool for
+**cheaply producing more real, own-footage labeled training data**, which
+is the structural gap behind both failure modes (only ~29% of this
+project's training data is its own phone footage; bullet 1's indoor/
+low-light/older-phone footage has never been collected or labeled at
+all). Sparse hand-labeling plus interpolation is far cheaper per frame
+than labeling every frame from scratch.
+
+**Why it matters for this model specifically:** The honest version of
+this tool's value is narrow and comes with a real caveat this project's
+own labeling spec already anticipates: clubhead motion through the swing
+is not linear (it accelerates through a curved arc, fastest and most
+curved exactly at and after impact), so linear interpolation between
+sparse keyframes will systematically mis-box frames in the highest-speed
+segment — which is precisely the segment where correct motion-blur-streak
+boxes matter most per the labeling spec's own rule. It would be more
+useful, if adopted at all, for labeling the slower, straighter parts of
+the swing cheaply (freeing annotator time for the fast/blurred frames,
+which still need to be hand-boxed carefully) than for the blur frames
+themselves. It also doesn't touch the camouflage problem at all — the
+golfer-body landmarks from MediaPipe don't locate a club that's blended
+into clothing or foliage either.
+
+**Verification performed:** Fetched the GitHub repo page (summary and
+file listing), the raw README content (via `raw.githubusercontent.com`),
+the raw `LICENSE.txt` (full text, quoted above), and the PyPI project
+page (description, license field, author, and the complete version
+history: 0.0.1 May 2022 through 2.0 Nov 25 2023 — no release since,
+i.e. unmaintained for 3 years). Confirmed `pip install golftracker` is a
+real, currently-published package. Did not install or run it, and did
+not verify the linked sample videos on Google Drive (outside this
+session's reachable domains) or the companion `GolfTrainer`/`GolfCoach`
+packages.
+
+**Effort vs. payoff:** Low effort (two GitHub fetches, one PyPI fetch,
+~15 minutes). Payoff is low. It is genuinely new to this log and its
+license is clean, but it solves neither failure mode directly, its core
+mechanism (linear interpolation) is weakest exactly where this project's
+data gap is worst (fast/blurred frames), and it has had no commits or
+releases in three years. The only plausible use is as a cheap first-pass
+labeling aid for the easy (slow, sharp) majority of frames in newly
+collected own-footage clips — and even then, it would need to be paired
+with careful manual boxing of the fast segment, not used end-to-end.
+Not a recommendation to adopt; logged because it is a real, verified,
+commercially-clean artifact this log had not yet checked under bullet 4.
