@@ -6695,3 +6695,110 @@ training data rather than relying on found footage. Not worth revisiting
 unless a future run can actually reach Google Drive/Baidu Cloud to inspect
 the real images, which would still only inform an eval methodology, never
 a training-data or shipped-model decision given the stated licence.
+
+---
+
+## 2026-12-01 — CamSAM2: a verified NeurIPS 2025 SAM2 extension purpose-built for video camouflaged-object segmentation, but prompted (needs a first-frame mask), unlicensed, and GPU-only
+
+**Rotation context:** Started on bullet 1 (datasets, especially indoor/
+simulator/low-light footage usable for commercial training) — a fresh
+WebSearch surfaced only the same dead-end Roboflow Universe listings
+already named in this log (`golf_lowlight`, `club-head-tracking/
+golf-club-tracking`, `golfsimulator/golfclub-quclm`, `salo-levy-nlqrn/
+golf-driver-tracker`) and reconfirmed `universe.roboflow.com` and
+`app.roboflow.com` are still DNS-blocked from this session (same standing
+gap since 2026-11-04; retried directly via WebFetch this run, both still
+`getaddrinfo ENOTFOUND`). Nothing new or independently reachable turned
+up for bullet 1 again, so this run moved to bullet 3 (small/low-contrast/
+camouflaged object detection, temporal/multi-frame methods specifically)
+instead of retrying a blocked host a further time.
+
+**What it is:** `zhoustan/CamSAM2`, the official PyTorch implementation of
+"CamSAM2: Segment Anything Accurately in Camouflaged Videos" (NeurIPS
+2025; authors Yuli Zhou, Yawei Li, Yuqian Fu, Luca Benini, Ender
+Konukoglu, Guolei Sun). It adapts Meta's SAM2 specifically for video
+camouflaged-object segmentation by adding four new trainable components
+on top of the frozen/fine-tuned SAM2 backbone: a **Decamouflaged Token**,
+an **IOF** (implicit object-aware fusion) module, an **EOF** (explicit
+object-aware fusion) module, and an **OPG** (object prototype generation)
+module. This is a different mechanism from every prior SAM2-adjacent
+entry in this log: the 2026-11-23 SAM2 entry evaluated vanilla SAM2's
+generic mask-propagation as a `track_propagate.py` upgrade, and the
+2026-11-29 Phantom-Insight entry fused SAM with an LLM; CamSAM2 instead
+trains SAM2-specific extra modules whose entire purpose is to keep a
+mask locked onto a target that blends into its background — i.e., it is
+an architecture built to fix the exact "appearance signal fails" gap this
+project's own camouflage failure mode describes, not a general tracker
+or a segmentation+reasoning fusion.
+
+**URL:** https://github.com/zhoustan/CamSAM2 (fetched directly via
+WebFetch — repo README, file listing, and About section, not a search
+summary). Paper: OpenReview PDF linked from the README
+(`openreview.net/pdf?id=WbpzGpVWVx`) — not fetched directly;
+`openreview.net` was not tried this run and is treated as unverified,
+consistent with this log's standing practice of only citing what was
+actually read.
+
+**Licence:** **No `LICENSE` file anywhere in the repo's root listing**,
+and the About section states none — confirmed by reading the file
+listing directly, the same way this log confirmed the absence of a
+licence for DREB-Net (2026-11-28) and JFD3 (2026-11-27). Default
+copyright applies: all rights reserved. **Commercial use: not permitted**
+absent explicit permission from the authors. The dependency, SAM2 itself,
+is Apache-2.0 (already logged 2026-11-23), but that does not extend to
+CamSAM2's own added modules or trained checkpoints.
+
+**Which failure mode this addresses:** Camouflage, specifically and only
+— not motion blur. It targets the same "dark clubhead against dark
+clothing/foliage, appearance cues fail" scenario this project's own
+failure analysis describes, using temporal mask propagation rather than
+per-frame appearance classification.
+
+**Verification performed:** Fetched the GitHub repo page directly (twice,
+for the summary and for file-listing/installation detail) and confirmed:
+the repo is real and public, has 6 commits, lists the five named authors
+and the NeurIPS 2025 venue, has no LICENSE file in its root listing
+(`assets/`, `checkpoints/`, `eval_result/`, `sam2/`, `sam2_configs/`,
+`scripts/`, `train/`, `work_dir/`, plus `README.md`/`pyproject.toml`/
+`setup.py`), requires Torch ≥2.3.1 and CUDA ≥11.8, and depends on the
+SAM2 repo for installation. Confirmed the evaluation scripts
+(`eval_MoCA-Mask.py`, `eval_CAD.py`) take a `--data_path` and a prompt
+type, and that the documented "mask" prompt mode **uses the ground-truth
+mask of the first frame of the test video** — i.e., CamSAM2 is a
+prompted video segmenter, not a zero-shot/cold-start detector. Did not
+read the OpenReview PDF (not attempted this run) and could not confirm
+whether an online/streaming inference mode exists beyond the batch
+evaluation scripts shown — the README does not describe one.
+
+**Why it matters for this model specifically:** It is informative, not
+actionable, and the gap it has is the same one that matters most for this
+project's actual failure mode. This project's camouflage frames are
+**zero-candidate from frame one** — visual inspection shows the detector
+never gets a confident box to start from, even at confidence 0.05. CamSAM2
+(like vanilla SAM2 before it) needs a correct first-frame mask/box/point
+to propagate; it has no mechanism to *find* a camouflaged object it has
+never been shown, only to keep tracking one it was already told about.
+That means CamSAM2 cannot rescue the specific failure this project has
+measured — a swing where the clubhead is camouflaged from the first frame
+it appears — without some other detector already having found it once.
+It would only help in a scenario this log has not yet measured: a clubhead
+that is visible and confidently detected in early frames, then becomes
+camouflaged partway through the swing. Whether that pattern (visible →
+camouflaged mid-swing, vs. camouflaged from first appearance) actually
+occurs in the project's own failing clips is unconfirmed — the existing
+failure analysis does not break failures down that way.
+
+**Effort vs. payoff:** Low effort (two direct GitHub fetches, ~15
+minutes). Payoff is low for this project as it stands today: unlicensed,
+GPU-only with no CoreML/mobile path mentioned anywhere in the README, and
+architecturally unable to solve a cold-start camouflage failure (which is
+what this project has actually measured) because it requires a
+first-frame prompt. The one actionable follow-up this entry produces is
+a question, not a recommendation: re-examine the existing camouflage
+failure frames specifically to check whether the clubhead was ever
+confidently detected earlier in the same clip before camouflage set in —
+if so, a prompted propagation approach (CamSAM2's family, or the already-
+logged EfficientTAM/SAM2) becomes relevant; if every camouflage failure is
+cold-start from the clubhead's first appearance, this entire family of
+"propagate a known mask" techniques is a dead end for this specific
+problem and should stop being re-investigated.
