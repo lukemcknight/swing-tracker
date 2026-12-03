@@ -7296,3 +7296,129 @@ Both layers would need to be cleared (Inria's explicit consent, plus MVImgNet's 
 **Verification performed.** Direct fetch of `github.com/dongwoohhh/GS-Blur` (repo structure, README, download link), direct fetch of its `LICENSE.md` (quoted above), direct fetch of its `README.md` (confirmed thin — no blur-mechanism prose, no license statement in the README itself, inconsistent BibTeX key noted). MVImgNet's CC BY-NC 4.0 status is from a secondary source (a citing paper's asset table), not MVImgNet's own project page, which was not reachable this run — flagged as the one weaker link in the citation chain. Did not verify the Google Drive dataset link is still live (not opened). Did not pursue GS-RealBlur or the Samsung NPU paper further once both failed to show a code release.
 
 **Effort vs. payoff.** Moderate effort (five direct fetches plus two paper-existence searches to rule out two dead ends first). Payoff is a real, mechanistically novel blur-synthesis idea — logged as a design reference and a licence trap to avoid, not a usable artifact: like ReLoBlur (2026-11-30) and FCHNet (2026-11-29), this is "confirmed real, confirmed blocked," which is still worth knowing before anyone spends time integrating it. The one actionable thread for a future run: check whether `gsplat`-based self-reconstruction of this project's own static indoor/simulator backgrounds (Apache-2.0, no MVImgNet, no Inria consent needed) is worth prototyping as a background-only piece of a larger blur-compositing pipeline — distinct from, and not yet overlapping with, the already-logged LODE-style/Magic-Scissors compositing threads, which handle the foreground object, not the background a blurred clubhead would be seen against.
+
+---
+
+## 2026-12-03 — Learned frame interpolation (RIFE, MIT) is the literature's actual fix for the realism gap in naive frame-averaging blur synthesis, correcting this log's own 2026-11-11 fallback choice of ffmpeg's classical `minterpolate`
+
+**Rotation context:** Bullet 1 (commercial indoor/low-light golf datasets)
+was tried first this run: a Roboflow Universe workspace literally named
+`golfsimulator` (project `golfclub-quclm`) and the still-open
+`salo-levy-nlqrn/golf-driver-tracker` licence question from 2026-11-27 both
+looked promising, but `universe.roboflow.com` is still DNS-blocked from
+this session's egress — the same standing gap every bullet-1 attempt since
+2026-11-04 has hit (reconfirmed directly via WebFetch this run, not
+assumed). `arxiv.org` is likewise still blocked, ruling out a direct
+CADDIE/GolfClub paper re-check. This run moved to bullet 5 (synthesising
+training data for the motion-blur regime) and specifically to the one
+loose thread this log's own 2026-11-11 frame-averaging entry left
+unresolved: that entry recommended averaging the project's own
+high-frame-rate footage directly, named ffmpeg's `minterpolate`/`tblend`
+filters as a licence-clean *optional* upsampling step "if native frame
+rate proves insufficient," and explicitly argued against adopting RIFE or
+any third-party interpolation model to avoid licence questions — without
+checking whether that fallback is actually adequate.
+
+**What it is:** It is not. "Realistic Blur Synthesis for Learning Image
+Deblurring" (RSBlur, Rim Chang et al., ECCV 2022) directly targets this
+exact question — it states that prior blur datasets built by averaging
+sharp frames *without* frame interpolation (the GOPRO method, i.e. exactly
+this log's 2026-11-11 primary recommendation) are "not realistic enough,"
+and that "deblurring networks trained with them often fail to deblur
+real-world blurred images." RSBlur's fix is to interpolate first — it
+upsamples 9 real sharp frames to 65 using a *learned* flow-based
+interpolator (ABME), then averages in linear colour space, specifically to
+remove the trajectory discontinuities plain averaging leaves behind. This
+is not an isolated choice: two further, independently-found papers use the
+same learned-interpolate-then-average recipe with RIFE by name — "Image as
+an IMU: Estimating Camera Motion from a Single Motion-Blurred Image"
+(arXiv 2503.17358) explicitly uses RIFE on real consecutive frames (not
+synthetic in-betweening of only two frames) with an adaptive N=3–10
+interpolated-frame window sized to motion speed, specifically because it
+gives "more realistic motion trajectories" than naive gap-filling; and
+"BARD-GS" (arXiv 2503.15835) raises ordinary 30fps footage to 240fps with
+RIFE before averaging. None of these three papers uses ffmpeg's classical
+motion-compensated interpolation (`minterpolate`) for this purpose.
+
+**URL:** https://github.com/hzwer/ECCV2022-RIFE (the verified, concretely
+downloadable implementation of the technique the three papers above
+converge on). RSBlur itself: https://github.com/rimchang/RSBlur (paper PDF
+unreachable, `arxiv.org`/`ecva.net` both outside this session's allowed
+domains; existence, authorship, and the specific "9→65 frames via ABME"
+and "not realistic enough" claims are corroborated by two independent
+search-engine summaries of the paper's own abstract/method text, not a
+single unverified snippet).
+
+**Licence:** RIFE — MIT License, copyright Megvii Inc. Fetched and quoted
+directly from `raw.githubusercontent.com/hzwer/ECCV2022-RIFE/main/LICENSE`:
+"Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software... to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software... subject to [preserving
+the notice]." **Commercial use: permitted.** One caveat found directly in
+the repo's own README and corroborated by a downstream fork's licensing
+note: the *code* is MIT, but the pretrained model weights were trained on
+Vimeo90K/UCF101/HD data whose own licences were not stated in anything
+this run could fetch — a from-scratch retrain on this project's own
+footage (which is the actual use case here: interpolating this project's
+own swing clips, not Vimeo90K's) would sidestep that question entirely,
+since no third-party weights would need to be redistributed or relied on
+for licence-sensitive output. RSBlur's own code repository licence was not
+checked this run (not needed — only the *recipe*, not RSBlur's code, is
+being proposed for reuse).
+
+**Verification performed:** Directly fetched and quoted RIFE's `LICENSE`
+file and its GitHub repo page (618 commits, 5.8k stars, confirmed real and
+genuinely clonable — not merely claimed in a README). Directly confirmed
+via WebFetch, again, that `universe.roboflow.com` and `arxiv.org` are
+DNS-blocked from this session (two more data points on a four-host
+standing gap this log has now hit on at least six separate run dates).
+Could not fetch the RSBlur, "Image as an IMU," or BARD-GS PDFs directly;
+relied on two independent search-engine result sets per claim, which
+agreed on specific numbers (9→65 frames, N=3–10, 30→240fps) rather than
+a single vague paraphrase — the same evidentiary bar this log used for its
+own 2026-11-11 GOPRO/REDS claims. Did not run RIFE against any of this
+project's own footage — no experiment was performed, only a literature and
+licence check. Did not find a rigorous, apples-to-apples benchmark of
+`minterpolate` specifically against RIFE for blur-synthesis realism (the
+closest evidence against `minterpolate` is informal: FFmpeg's own mailing
+list has long-standing user reports of "blobby" edge artifacts around
+moving objects); the stronger, peer-reviewed evidence is RSBlur's finding
+that averaging *without any* interpolation — which is what this log's
+2026-11-11 entry proposed as the primary method, with `minterpolate` only
+as a conditional fallback — measurably hurts real-world transfer.
+
+**Which failure mode this addresses:** Motion blur, directly. No bearing
+on camouflage.
+
+**Why it matters for this model specifically:** This project has no
+GOPRO/REDS-scale high-frame-rate pipeline of its own yet, and the
+2026-11-11 entry already flagged as an open question whether the project's
+existing own-swing clips (the ~29% app-captured footage) were even shot in
+slow-mo at all. If they were not — which is the likely case for ordinary
+capture — frame-averaging synthetic blur depends on either new deliberate
+slow-mo recording, or upsampling standard 30/60fps clips via interpolation
+first. The 2026-11-11 entry's answer to that was "ffmpeg's classical
+filters, to avoid RIFE's licence questions" — but the literature this run
+found says plain/classical interpolation (or no interpolation at all) is
+specifically the failure mode RSBlur was written to fix, and that the
+field's actual answer is a *learned* interpolator. RIFE being genuinely
+MIT-licensed removes the licence objection the prior entry raised against
+it, so the real choice is now an empirical one (does `minterpolate`'s
+output quality matter for this project's much smaller, nearer-camera
+clubhead crops the way it did for RSBlur's full-frame blur) rather than a
+licensing one. This doesn't invalidate the 2026-11-11 recommendation to
+prototype frame-averaging first — it narrows which interpolation step to
+reach for if the project's own footage turns out to need upsampling at
+all.
+
+**Effort vs. payoff.** Low-to-moderate effort (the licence check is
+simple and conclusive; the literature corroboration took several
+convergent searches since the primary sources were unreachable). Payoff is
+incremental, not foundational: it corrects one named implementation detail
+inside an already-logged, already-recommended technique, rather than
+introducing a new failure-mode fix. It should not be prioritized over
+actually prototyping the 2026-11-11 frame-averaging experiment itself
+(still unimplemented as far as this log shows) — this entry's practical
+value is "if that prototype needs an upsampling step, reach for RIFE
+retrained on this project's own clips before reaching for `minterpolate`,"
+not a standalone recommendation to adopt RIFE now.
