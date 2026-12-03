@@ -7515,3 +7515,90 @@ project's camouflage symptom specifically — worth revisiting if MAPI's own
 architecture turns out to be lightweight once the paper body becomes
 readable, and worth a periodic licence recheck the way this log already
 re-checks CAMotion and Magic Scissors.
+
+---
+
+## 2026-12-03 (third run today) — COD10K and CAMO, the training data behind nearly every camouflage architecture this log has logged, are themselves explicitly non-commercial — a licence taint this log never checked at the data layer
+
+**Rotation context:** Bullet 3 (small/low-contrast/camouflaged object
+detection). The two runs earlier today (RIFE, bullet 2/5; CamoSAM2, bullet
+3) both evaluated a *model/architecture*. This run instead checks the
+*training data* underneath nearly every camouflage-detection model this
+log has logged so far (ZoomNeXt, FCHNet, SDDF, Phantom-Insight, YCDa,
+Vcamba, CamSAM2, CamoSAM2, EventVCOD) — none of those entries verified
+the licence of the dataset(s) the model was trained or pretrained on, only
+the licence of the code repository itself. That gap is what this run
+checks.
+
+**What it is:** COD10K and CAMO are the two standard image-level
+camouflaged-object-detection benchmark datasets. COD10K (Fan et al., 10,000
+images, the larger and more widely used of the two) is the one this log's
+own ZoomNeXt entry (2026-11-15) already named as that model's image-COD
+pretraining set. CAMO (Le et al., 2,500 images: 1,250 camouflaged + 1,250
+MS-COCO non-camouflaged) is the other near-universal one. Both are reused
+as training or fine-tuning data by essentially every camouflage model
+published since 2020, including several already in this log.
+
+**URL:** https://github.com/ChunmingHe/SINet (hosts the official COD10K
+README/licence section — fetched directly, not from a search summary).
+CAMO's official page is https://sites.google.com/view/ltnghia/research/camo
+(a Google Sites page, not GitHub) — **not independently re-fetched this
+run**; its licence is reported secondhand from search-result summaries
+below, flagged as such.
+
+**Licence — COD10K, verified directly:** fetched `github.com/ChunmingHe/SINet`
+and read its README's own "LICENSE" section (section 9) directly. Verbatim:
+"The COD10K Dataset is made available for non-commercial purposes only."
+and, more strongly: "You will not, directly or indirectly, reproduce, use,
+or convey the COD10K Dataset or any Content, **or any work product or data
+derived therefrom**, for commercial purposes." The same README separately
+states the SINet *code* is "for academic communication only and not for
+commercial purposes" — so both the code and the dataset are non-commercial,
+independently of each other. **Commercial use: not permitted — and the
+"derived therefrom" clause is written to reach model weights trained on it,
+not just the raw images.**
+
+**Licence — CAMO, not independently re-fetched, reported secondhand:**
+search-result summaries of the CAMO project page state it is published
+under "CC-BY-NC-SA 4.0," and a CAMO++ follow-up page is quoted as CC
+BY-NC-SA 3.0 with an explicit "must not use this work for commercial
+purposes" statement. Both versions are non-commercial share-alike. This
+log is treating CAMO as non-commercial on the strength of that secondhand
+match, not a direct fetch — worth a direct re-check before anyone relies
+on this entry alone.
+
+**Which failure mode this addresses:** Camouflage. Does not touch motion
+blur.
+
+**Why it matters for this model specifically:** every camouflage-detection
+architecture this log has evaluated as a candidate — reusable code,
+permissive licence or not — ships pretrained weights trained on COD10K,
+CAMO, or both. A permissively-licensed *codebase* (Apache/MIT) does not
+launder a non-commercially-licensed *checkpoint*: COD10K's own terms are
+written specifically to prevent exactly that laundering ("any work product
+... derived therefrom"). Concretely, this means: (1) any future entry in
+this log that recommends "fine-tune their pretrained weights on our own
+footage" as a shortcut is not actually a commercially clean shortcut, even
+when the code repo itself carries a clean licence; the only clean path is
+training an architecture from scratch on data we can license, which is
+slower and needs more of our own labelled camouflage-adjacent examples than
+a fine-tune would; (2) it raises the floor on how much this project's own
+first-party footage (and any commercially-licensed third-party footage,
+per bullet 1 of this log's brief) matters for the camouflage failure mode
+specifically — there is no commercially-clean shortcut through the
+standard academic COD benchmarks, full stop.
+
+**Effort vs. payoff:** Low effort (one direct GitHub README fetch for
+COD10K; CAMO corroborated only via search, not re-fetched — a real gap,
+not hidden). Payoff is **high as a correction**, not as a new technique:
+it doesn't hand this project a new tool, but it retroactively qualifies
+essentially every "architecture is Apache/MIT, worth adopting" line this
+log has written for the camouflage failure mode. None of those entries are
+wrong about the *code* licence they checked — but all of them were silent
+on whether the pretrained weights that make the architecture useful out of
+the box are also commercially usable, and for the two datasets nearly all
+of them actually depend on, the answer is no. Next concrete step for a
+future run: check whether any camouflage-architecture entry in this log
+ships weights trained on a *different*, commercially-clean dataset instead
+of COD10K/CAMO (none has been confirmed to do so yet), since that would be
+the one way around this finding rather than just a restatement of it.
