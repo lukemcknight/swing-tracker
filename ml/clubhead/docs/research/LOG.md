@@ -7602,3 +7602,92 @@ future run: check whether any camouflage-architecture entry in this log
 ships weights trained on a *different*, commercially-clean dataset instead
 of COD10K/CAMO (none has been confirmed to do so yet), since that would be
 the one way around this finding rather than just a restatement of it.
+
+---
+
+## 2026-12-03 (fourth run today) — CamoVid60K: a new, large, video-native camouflaged-object dataset (218 clips / 62,774 frames, bbox + pixel mask + category) — exists and is real, but its licence could not be checked because its only host is blocked from this session
+
+**Rotation context:** The last three runs today covered, in order: bullet 5
+(RIFE frame interpolation for blur synthesis), bullet 3 (CamoSAM2, a
+camouflage technique), and a camouflage-dataset-licence audit (COD10K/CAMO,
+also closest to bullet 3). This run deliberately stays away from a fourth
+consecutive bullet-3 entry where it could avoid it — it tried bullet 1
+(commercial golf datasets, especially indoor/low-light/simulator footage)
+and bullet 4 (golf-specific pose/club tracking) first. Both came up empty
+of anything new and verifiable: searches surfaced only datasets this log
+has already logged (nishsm/golf-club-tracking's indoor/simulator-bay
+numbers, 2026-11-05; the Roboflow `club-head-tracking` CC BY 4.0 claim,
+still unreachable, same entry) or leads hosted on domains this session
+cannot resolve (`universe.roboflow.com`, `www.ischool.berkeley.edu`,
+`simonryu328.github.io`, `blog.roboflow.com`, `www.epfl.ch` all failed DNS
+this run — the standing egress-allowlist gap first documented 2026-11-05,
+unchanged). This entry is the one bullet-3-adjacent finding that is
+genuinely new rather than a repeat, logged because the alternative was
+padding the log with a "nothing new" entry despite something real existing.
+
+**What it is:** `CamoVid60K`, a 2026 video camouflaged-object-detection
+(VCOD) benchmark, listed in the actively-maintained curated list
+`visionxiang/awesome-camouflaged-object-detection` (fetched directly from
+GitHub, which is reachable) under its Datasets section, citing IJCV 2026.
+Per that listing: **218 video clips, 62,774 annotated frames**, with
+**bounding box, pixel-mask, and category annotations** — i.e. it ships
+video, not just still images (unlike COD10K/CAMO, logged this run's prior
+entry, which are image-only), and it ships boxes directly usable for a
+detector like this project's, not only segmentation masks. At ~63k frames
+across 218 clips it is roughly 6x larger by frame count than the two
+standard image COD benchmarks combined (COD10K: 10k images; CAMO: 2.5k).
+
+**URL:** Project page `https://camovid.hkustvgd.com/`; paper DOI
+`https://doi.org/10.1007/s11263-026-02765-8`. Found via
+`https://github.com/visionxiang/awesome-camouflaged-object-detection/blob/main/README.md`,
+which is the actual source fetched and quoted above.
+
+**Licence: NOT verified this run.** Both `camovid.hkustvgd.com` and
+`doi.org` failed to resolve/connect from this session (`getaddrinfo
+ENOTFOUND` for the former; `403 Forbidden (agent proxy: no rule or network
+setting allows this host)` for the latter via a direct `curl -I`). No
+GitHub mirror, Google Drive/Baidu link, or any other reachable copy of the
+dataset or its terms was found. **Commercial use: unknown — do not assume
+either way.** Given this log's own 2026-12-03 (third run) finding that the
+two nearest comparable datasets (COD10K, CAMO) are both explicitly
+non-commercial, and that most VCOD datasets logged so far (ReLoBlur,
+YUV20K, TTNet, CAMotion) have also turned out to be academic-only, the base
+rate says this is more likely non-commercial than not — but that is a
+prior, not a finding, and should not be repeated as one.
+
+**Verification performed:** Confirmed the entry's existence, name, stats,
+and links via a direct fetch of the awesome-list GitHub page (a
+third-party curation, not the dataset's own page — a weaker source than
+fetching the dataset's own site, which this run could not do). Did not
+read the IJCV paper itself (paywalled and `doi.org` unreachable regardless).
+Did not find any code, toolkit, or download link independent of the
+blocked project-page host.
+
+**Which failure mode this addresses:** Camouflage, primarily — but more
+usefully than most entries in this bucket, because it is video rather than
+static images. Every multi-frame/temporal technique this log has flagged
+as the right mechanism for camouflage (motion is what separates a moving
+clubhead from static foliage when appearance can't) needs *video* training
+data with temporal annotations to actually train or fine-tune on, and this
+log has so far found almost none at this scale that isn't either
+non-commercial (ReLoBlur, YUV20K, CAMotion, COD10K/CAMO) or lacking released
+data (MSVCOD and others named only in passing). If CamoVid60K's licence
+turned out to be permissive, it would be the single most directly useful
+artifact this log has surfaced for the "train a temporal/motion-aware
+camouflage model" direction — which is exactly why its licence is worth a
+human, not a future automated run, checking directly: a person with an
+ordinary browser is not blocked by this session's egress allowlist and
+could resolve this in under a minute.
+
+**Effort vs. payoff:** Low effort to find (one GitHub fetch); genuinely
+zero payoff yet, because the one fact that matters — can we use it
+commercially — is exactly the fact this run could not check. Logged anyway,
+instead of being silently dropped, because unlike this log's other
+"blocked host" dead ends (e.g. CAMotion before 2026-11-26), this one is a
+large, video-native, directly-relevant dataset rather than a weak or
+tangential match, so it is worth a five-minute manual check by a person
+before anyone spends real effort on it. Concrete next step for whoever
+does that check: open `https://camovid.hkustvgd.com/` directly and read its
+terms of use / licence section; if this log's next automated run still
+cannot reach that host, it should not re-log this same open question
+without new information, per this log's own off-limits rule.
