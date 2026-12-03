@@ -7422,3 +7422,96 @@ actually prototyping the 2026-11-11 frame-averaging experiment itself
 value is "if that prototype needs an upsampling step, reach for RIFE
 retrained on this project's own clips before reaching for `minterpolate`,"
 not a standalone recommendation to adopt RIFE now.
+
+---
+
+## 2026-12-03 (second run today) — CamoSAM2 (zhangxin06, IEEE TCSVT 2026, arXiv 2504.00375): a *different* paper from the already-logged CamSAM2 whose MAPI module closes the exact cold-start gap that 2026-12-01 entry flagged — still unlicensed and GPU-only
+
+**Rotation context:** Bullet 3 (small/low-contrast/camouflaged object
+detection, temporal/multi-frame methods). The run immediately before this
+one (RIFE, logged earlier today) covered bullet 2/5 (blur synthesis), and
+the three runs before that (OBB, MoSA-Det, Magic Scissors confirmation,
+GS-Blur) were split across bullets 2 and 5 as well, so this run moved to
+bullet 3 instead of repeating. Rather than starting an unrelated bullet-3
+topic from scratch, it followed up the explicit open question the
+2026-12-01 CamSAM2 entry left: that entry found a prompted SAM2-for-
+camouflage variant that needs a human-given first-frame mask, and asked
+whether any sibling approach removes that requirement.
+
+**What it is:** `zhangxin06/CamoSAM2` — official code for "CamoSAM2:
+SAM2-oriented Prompt Auto-Refinement for Video Camouflaged Object
+Detection" (arXiv:2504.00375; published in IEEE Transactions on Circuits
+and Systems for Video Technology, 2026; authors Xin Zhang, Keren Fu, Qijun
+Zhao). Despite the near-identical name, this is confirmed to be a
+**different paper** from the already-logged `zhoustan/CamSAM2` (NeurIPS
+2025, arXiv:2503.19730, authors Zhou et al.) — different arXiv ID,
+different authors, different GitHub owner, different venue. Checked
+directly rather than assumed from the name alone.
+
+Its core contribution is exactly the gap the 2026-12-01 entry identified.
+CamSAM2 needs a human-supplied first-frame mask before it can propagate.
+CamoSAM2 instead adds **MAPI** (Motion-Appearance Prompt Inducer), a
+trained module that generates SAM2's initial mask prompt automatically by
+combining motion and appearance cues, plus a training-free **AMPR**
+(Adaptive Multi-Prompt Refinement) step that selects pivotal frames and
+refines prompts over time using temporal consistency. The README lists
+MAPI as swappable for other automatic VCOD prompt generators (SLT-Net,
+RCRNet, MG), which confirms MAPI is itself a learned detector standing in
+for the missing manual prompt, not a placeholder for one.
+
+**URL:** https://github.com/zhangxin06/CamoSAM2 (confirmed public, 4
+stars, 4 commits on `master`; fetched directly via WebFetch — the repo
+page and the raw README, not a search-result summary).
+
+**Licence:** No `LICENSE` file anywhere in the visible repo listing, and
+the README states none. Default copyright applies — **commercial use:
+not permitted** without contacting the authors. Its dependency, SAM2
+itself, is Apache-2.0 (already logged 2026-11-23), but that does not
+extend to CamoSAM2's own MAPI/AMPR code or trained checkpoints. Same
+licensing dead end as the already-logged CamSAM2, DREB-Net, and JFD3.
+
+**Verification performed:** Fetched the GitHub repo page and raw
+`README.md` directly via WebFetch. `arxiv.org`, `ar5iv.labs.arxiv.org`,
+`www.themoonlight.io`, `api.emergentmind.com`, `www.alphaxiv.org`, and
+`paperswithcode.com` were all tried for the paper body itself and are
+DNS-blocked from this session — the same standing network gap this log
+has flagged since 2026-11-04 — so each was tried once and abandoned
+rather than retried. Confirmed directly from the repo: it is real, public,
+non-archived; the README names the evaluation datasets (MoCA-Mask,
+CAD2016, COD10K), the train/eval scripts, and the swappable-prompt-
+inducer design; no license file is visible in the file tree. Could not
+read the paper body itself, so the exact MAPI architecture (lightweight
+CNN vs. another heavy VCOD backbone) and whether inference is online/
+streaming or requires the whole clip in memory (for AMPR's "pivotal
+frame" selection) are unconfirmed — the README doesn't say, and a
+`configs/4090` folder in the file tree hints at desktop-GPU-class compute,
+not mobile, but that is circumstantial, not a stated requirement.
+
+**Which failure mode this addresses:** Camouflage, specifically and only.
+It does not touch motion blur.
+
+**Why it matters for this model specifically:** It answers, without fully
+resolving, the open question the 2026-12-01 CamSAM2 entry raised: a
+prompted mask-propagation approach is not automatically a dead end for
+this project's cold-start camouflage failures (zero candidate detections
+at any confidence, from the clubhead's first appearance), because an
+automatic motion+appearance prompt-generation stage can stand in for the
+missing first-frame mask. That is a real existence proof that "detect via
+motion cues first, then propagate the mask" is a trainable, code-backed
+pipeline rather than a tracking trick that always needs a human in the
+loop — which is the structural shape this project's camouflage problem
+actually has. It does not operationally close the gap: no commercial
+licence, no CoreML or mobile path mentioned anywhere, GPU-class compute
+assumed, and it is unverified whether AMPR can run frame-by-frame online
+rather than needing the full clip buffered.
+
+**Effort vs. payoff:** Low effort (direct GitHub fetches only, roughly 20
+minutes; six paper-summary hosts were blocked and abandoned rather than
+retried one at a time). Payoff is low-to-medium: not reusable as-is
+(licence, hardware), but it is the clearest evidence yet in this log that
+an automatic, motion-cue-driven "find it cold, then propagate" pipeline is
+an active, published, code-backed research direction that matches this
+project's camouflage symptom specifically — worth revisiting if MAPI's own
+architecture turns out to be lightweight once the paper body becomes
+readable, and worth a periodic licence recheck the way this log already
+re-checks CAMotion and Magic Scissors.
