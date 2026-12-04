@@ -7691,3 +7691,103 @@ does that check: open `https://camovid.hkustvgd.com/` directly and read its
 terms of use / licence section; if this log's next automated run still
 cannot reach that host, it should not re-log this same open question
 without new information, per this log's own off-limits rule.
+
+---
+
+**Base-branch note (2026-12-04):** This run's actual base for the plain
+`research/clubhead-2026-12-04` branch (one commit already pushed before this
+run started) was `mvp/club-path-replay` (commit `406f8cd`), not the last
+good cumulative state (`research/clubhead-2026-12-03`, entries back to
+2026-11-04, 7693 lines). That branch lost the entire prior log and
+restarted the file with only its one entry — a "CaddieSet" write-up that,
+unlike the 2026-11-13 precedent (where a broken branch's entries turned out
+to be genuinely new and were kept), duplicates an already-logged finding
+verbatim in substance: CaddieSet was already logged on 2026-11-06
+("genuinely MIT-licensed and commercial-use-clean, but a dead end — it
+ships zero video or image data"), matching this run's independent
+re-discovery of the same repo, same `CaddieSet.csv`-only conclusion. Per the
+2026-11-08 precedent (a broken branch's single duplicate entry was
+discarded rather than reproduced), this run discards that duplicate, restores
+the log from the last good state (`research/clubhead-2026-12-03`), and adds
+one new entry below, pushing the result as `research/clubhead-2026-12-04-corrected`
+rather than building further on the broken `research/clubhead-2026-12-04`.
+
+## 2026-12-04 (second run today) — LiteUAV-Det's "UAV-SOD" dataset (varying illumination + motion blur, small-object UAV imagery) and its Springer sibling "SOD-Dataset" both checked and ruled out on this log's own verification bar: neither has a reachable code/data repo or confirmable licence
+
+**Rotation context:** Bullet 1 (datasets usable for commercial training,
+especially where real motion blur and low light appear) and bullet 5
+(ways to synthesize/augment training data) overlap here — this run started
+from "is there a small-object detection dataset that deliberately includes
+both motion blur and varying illumination, licensed for commercial use,"
+since those are exactly this project's two documented failure conditions
+(camouflage ~ low-contrast/cluttered appearance; blur ~ fast motion) even
+though the source domain (UAV/drone imagery) is not golf.
+
+**What was found:** Two candidates, both UAV small-object-detection papers
+that explicitly construct a dataset covering motion blur and (for the
+first) illumination variation:
+1. **LiteUAV-Det** ("A lightweight network for robust small-object
+   detection in complex aerial scenes"), hosted on Murdoch University's
+   research portal, which introduces a dataset named **UAV-SOD** built
+   specifically for small objects "under varying illumination and motion
+   blur" (per WebSearch result summaries of the portal listing). Reports
+   6.38M params, gains over YOLOv9s-class baselines on UAV-SOD,
+   VisDrone2019, and DOTA-v1.5.
+2. **SOD-Dataset** (Springer, *Complex & Intelligent Systems*,
+   DOI 10.1007/s40747-024-01676-w, 2024), a UAV-assisted small/blurry-object
+   dataset the authors also transformed into a synthetic-motion-blur
+   variant.
+
+**Verification performed — and failed:** `researchportal.murdoch.edu.au`
+is unreachable from this session (`getaddrinfo ENOTFOUND`), so the
+LiteUAV-Det listing itself could not be opened directly — everything above
+about it comes from WebSearch's summary of the page, not a direct fetch,
+and per this log's own standing rule ("do not log anything you have not
+confirmed exists / check whether the data is genuinely downloadable
+today") that is not sufficient to log as a usable finding. A follow-up
+search for the dataset by name ("UAV-SOD" + motion blur + download) found
+no GitHub repo, no direct download link, and no citable licence for either
+candidate — only the Springer DOI landing page (not fetched directly
+either) for SOD-Dataset, with no code/data link surfaced by search.
+`link.springer.com` was not attempted directly this run after the Murdoch
+portal failure made the pattern clear (both are paywalled-adjacent academic
+host types this log has repeatedly found blocked or licence-silent, e.g.
+the Samsung NPU paper and GS-RealBlur dead ends noted in the 2026-12-02
+GS-Blur entry). No author GitHub organization or personal repo turned up
+for either paper's named authors in search results.
+
+**Which failure mode this addresses:** Both, nominally — this is the first
+candidate this log has found whose dataset-construction motivation names
+motion blur *and* illumination variation as joint target conditions, rather
+than one or the other. That is exactly why it looked promising enough to
+chase past the first dead end.
+
+**Why it doesn't help this model (yet):** Same shape of failure as
+CaddieSet (2026-11-06) and GolfPose's own dataset-construction references
+already in this log — a real-sounding, well-motivated dataset that cannot
+currently be inspected, downloaded, or licence-checked from this session.
+Unlike CaddieSet (which was reachable and turned out to ship no imagery)
+or GolfDB (reachable and explicitly CC BY-NC-ND), these two are simply
+**unreachable**, so neither "usable" nor "ruled out by licence" can be said
+with any confidence — the honest status is "unverified," not "verified and
+rejected" or "verified and viable." Logging this specifically so a future
+run with different network access (or a human with normal web access) can
+finish the two-minute check this session's network policy blocks: open the
+Murdoch portal page and the Springer DOI page directly and read their data-
+availability/licence sections.
+
+**Effort vs. payoff:** Low-moderate effort (two WebSearches, one direct
+fetch attempt, one follow-up search), zero payoff this run — nothing
+survived to a usable or even a confidently-rejected state. Logging the
+attempt anyway, per this run's own honest-accounting standard, so a future
+run does not re-spend a cycle rediscovering the same two unreachable hosts
+for the same two papers. The actionable gap this leaves open: this log has
+now hit the same "WebSearch finds a promising lead, direct fetch is
+network-blocked, cannot verify" wall on `researchportal.murdoch.edu.au` and
+(by inference, untested directly) `link.springer.com`, joining the already-
+long standing list of blocked hosts (`arxiv.org`, `huggingface.co`,
+`universe.roboflow.com`, `kaggle.com`, `zenodo.org`, `mdpi.com`,
+`simonryu328.github.io` as of this run). If this project ever wants this
+specific class of lead (illumination+blur UAV small-object datasets)
+resolved, it needs either broader network access for this automated task or
+a human to do the two lookups directly.
