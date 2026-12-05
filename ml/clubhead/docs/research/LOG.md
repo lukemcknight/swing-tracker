@@ -243,3 +243,103 @@ internal spike against this project's own outdoor camouflage failure
 clips before investing in anything heavier (YOLOV, TrackNetV3/V4) from
 this log's camouflage entries, specifically because it's cheap enough to
 falsify fast; it is not a replacement for a trained detector on its own.
+
+---
+
+## 2026-12-05 (fourth run)
+
+**Repo-state note (still applies):** same caveat as the three entries
+above — no `v1-failure-analysis.md`, `data-engine.md`, or trained YOLO11n
+model exists in this repo at `406f8cd` yet. Treating the brief's two
+failure modes as the anticipated direction (per the Phase 0 design spec),
+not as measured fact.
+
+**Environment note:** `universe.roboflow.com`, `huggingface.co`,
+`arxiv.org`, `export.arxiv.org`, `ar5iv.labs.arxiv.org`, and
+`openaccess.thecvf.com` all failed DNS resolution from this sandbox
+(`WebFetch` confirmed this directly, not just `curl`) — the same standing
+block logged on prior dates. `github.com`, `raw.githubusercontent.com`,
+and `pypi.org` were reachable. This means the entry below is built from
+`WebSearch` summary snippets across several independent secondary sources
+(a paper-summary aggregator, two separate HuggingFace account pages, the
+arXiv abstract/HTML listing), not a primary-source fetch — flagged
+explicitly per this log's established negative-result convention (cf.
+SMBlurDetect, 2026-11-xx entries below).
+
+**What it is:** *BOCCHi* — "BOCCHi: A More Realistic and Challenging
+Benchmark for Local Motion Blur Detection with MSDCT-UNet" (Kuan-Lin Chen
+et al., National Taiwan University + MediaTek; arXiv:2607.10427, accepted
+ACCV 2026). It is a **blur-detection/segmentation** benchmark, not a
+deblurring dataset and not an object detector: 633 real-captured images
+(not synthetic) with pixel-level human annotations of which regions are
+motion-blurred, deliberately constructed so sharp and blurred regions'
+gradient-magnitude distributions *overlap* — the authors' stated purpose
+is to stop a model from taking the "high gradient = sharp" shortcut that
+makes easier blur benchmarks look solved. A companion cross-dataset
+Inference Dataset (572 images, mixing BOCCHi/ReLoBlur/OMoBlur/CUHK(motion))
+is used to test generalization. MSDCT-UNet is their paired model
+(ImageNet-pretrained encoder, multi-scale dilated convolutions), reported
+at 0.850 in-domain mIoU.
+
+**URL:** Paper: https://arxiv.org/abs/2607.10427 (not fetchable this run,
+see Environment note). Weights/cards: https://huggingface.co/aianonymous12/msdct-unet
+and https://huggingface.co/BrianChen54923/msdct-unet. Dataset:
+https://huggingface.co/datasets/BrianChen54923/BOCCHI. None of these three
+pages were directly fetched this run (same DNS block); existence and
+content corroborated across multiple independent WebSearch results
+(a third-party paper-index site and two separate HuggingFace accounts
+describing the same benchmark name, author, and numbers consistently).
+
+**Licence:** Per the HuggingFace card snippets (not independently
+fetched): **CC BY-NC 4.0**, explicitly labeled "research use only" on
+both the dataset and the checkpoint pages. **Commercial use is NOT
+permitted** on the dataset or the released weights. The architecture and
+method described in the paper are not licensable (ideas/methods aren't
+copyrightable), so reimplementing the approach from scratch on this
+project's own labeled data would not inherit this restriction — but no
+BOCCHi data or weights could be used in the shipped app as-is.
+
+**Failure mode addressed:** motion blur, as a labeling-QA / data-audit
+tool rather than a detector-side or augmentation-side fix — the same
+category as the already-logged *SMBlurDetect* entry (WACV 2026W), which
+flagged this exact open question ("is blur mislabeled in existing footage,
+or genuinely absent?") but had no downloadable artifact to act on it with.
+BOCCHi/MSDCT-UNet is that missing artifact: a real, licensed (if
+non-commercial), checkpoint-bearing model built for precisely the task of
+telling "this region is blurred" from "this region looks unusual but is
+sharp" — which is the harder discrimination this project needs, since
+foliage/dark-clothing camouflage frames are also visually "unusual" but
+not blurred.
+
+**Why it matters for this model specifically:** this project has never
+measured how much real motion blur exists in its *raw* (pre-labeling)
+phone footage, including the indoor/simulator footage it has never scored
+at all. Running a blur-detector like MSDCT-UNet (reimplemented against our
+own frames, since the released weights are non-commercial) over raw
+clips — not the already-labeled subset — would answer a cheap, concrete
+question before committing to either new capture or synthetic blur
+augmentation: do already-captured frames contain real blur that just got
+labeled with a too-tight, non-streak box (a fixable labeling-QA bug), or
+is blur genuinely scarce in what's been captured so far (a capture gap,
+only fixable with new footage)? The benchmark's deliberate sharp/blur
+gradient-overlap design is also directly relevant to this model's own
+risk: a naive "box elongation" or brightness-gradient heuristic for
+flagging blurred frames would likely share the same shortcut-sensitivity
+BOCCHi was built to expose.
+
+**Effort vs. payoff:** Medium effort, moderate payoff, and honestly rated
+lower than it would be if the dataset/weights were commercially usable.
+Because the weights can't be used directly, this isn't a drop-in QA tool —
+it requires either (a) reimplementing MSDCT-UNet's architecture (a U-Net
+variant, not exotic) and training it on a licensed or self-collected blur
+dataset (OMoBlur, already logged as CVPR 2026, is a plausible commercially-
+relevant pairing to check next), or (b) a much cheaper non-ML substitute
+(e.g. a Laplacian/FFT-based local sharpness map, reviewed manually) to
+answer the same labeling-audit question without training anything. Try
+(b) first — it's a day of work, not a research project — and only build
+toward (a) if the cheap heuristic proves too noisy to trust.
+
+**Area covered:** Bullet 5 (data synthesis/augmentation) / bullet 2
+(motion blur specifically) — a labeling-QA framing, same as SMBlurDetect,
+now with an actual (non-commercial) artifact behind it instead of an
+unreachable paper.
