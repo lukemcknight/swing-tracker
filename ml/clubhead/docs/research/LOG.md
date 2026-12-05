@@ -160,3 +160,86 @@ temporal-fusion milestone, but not worth attempting before Phase 1 (first
 YOLO11n training run) exists, and even then it only closes part of the gap
 (blur) — it needs to be paired with a motion-based proposal mechanism to
 touch true zero-candidate camouflage frames.
+
+---
+
+## 2026-12-05 (third run)
+
+**Repo-state note (still applies):** same caveat as the two entries above —
+no `v1-failure-analysis.md`, `data-engine.md`, or trained YOLO11n model
+exists in this repo at `406f8cd` yet. Treating the brief's two failure
+modes as the anticipated direction, not as measured fact, same as the
+first two entries today.
+
+**Environment note:** `universe.roboflow.com` is not reachable from this
+sandbox (DNS resolution fails) — the same kind of egress block logged
+repeatedly on other dates for other hosts. This blocked checking several
+Roboflow-hosted golf-club dataset leads surfaced today (`cable-hes41/golf_lowlight`,
+and others) directly; none of them could be verified and none is logged
+here as a result. `github.com`, `raw.githubusercontent.com`, and
+`pypi.org` were all reachable.
+
+**What it is:** `m0ntydad0n/swingpositions` — a small, actively-developed
+(v0.3.0, published on PyPI, CHANGELOG present) open-source tool that finds
+the ten golf swing checkpoints (P1 address through P10 finish) and tempo
+from a single down-the-line video. Body tracking uses Google's MediaPipe
+Pose Landmarker; the club itself is located by a **from-scratch,
+training-free pixel tracker**: per the README, it finds "pixels that
+changed against both neighbouring frames, outside the person mask" — i.e.
+plain two-sided frame-differencing used as a motion-based candidate
+*proposal* mechanism for the club, with no trained clubhead model and no
+labeled dataset anywhere in the project.
+
+**URL:** https://github.com/m0ntydad0n/swingpositions ; package
+https://pypi.org/project/swingpositions/
+
+**Licence:** Verified directly by fetching the actual `LICENSE` file
+(`raw.githubusercontent.com/m0ntydad0n/swingpositions/main/LICENSE`): the
+full **Apache License, Version 2.0** text. Commercial use is permitted
+(attribution + notice-of-changes; no copyleft). Also verified real and
+downloadable today via the PyPI JSON API (`pypi.org/pypi/swingpositions/json`):
+version `0.3.0`, summary matches the README, project links back to the
+same GitHub repo. This is code only — there is no dataset to license; the
+`examples/` folder ships 3 sample swings for demonstration, and the
+author's own accuracy numbers come from 48 unpublished swings of one
+golfer at a driving range.
+
+**Failure mode addressed:** primarily camouflage — this is a second,
+independently-sourced, *working* implementation of exactly the
+"motion-based candidate proposal, independent of per-frame appearance"
+mechanism that today's second entry (YOLOV/YOLOV++) flagged as the missing
+piece needed to rescue true zero-candidate frames. Unlike every prior
+camouflage entry in this log (SINet-V2, SLT-Net, EMIP, CamSAM2, YOLOMG,
+etc.), this one requires no training, no labeled data, and no GPU — it is
+three lines of OpenCV-grade logic, verified to actually ship and run.
+
+**Why it matters for this model specifically — and why it's a weak fit as
+given:** the mechanism is the right shape, but the implementation's own
+stated assumptions are close to the opposite of this project's operating
+conditions. The author requires "a fairly still background" and "good
+light," and warns that other people moving in frame confuse the tracker —
+i.e. it is a **static-camera** background-subtraction method. This
+project's footage is handheld phone video, so the camera itself moves
+during the swing, which plain two-frame differencing cannot distinguish
+from the club's own motion (it would call the whole moving background a
+candidate, not just the club) — camera-motion compensation would have to
+be added, not reused. It also only ever outputs one tracked point, not a
+box, so it would need rework even to produce a candidate region instead of
+a single pixel location. What transfers is the *concept and its proof of
+feasibility* — a near-zero-cost, zero-training motion-differencing pass as
+a candidate proposer ahead of (or instead of) a learned detector on
+frames where appearance alone yields nothing — not any of the code itself.
+
+**Effort vs. payoff:** Low effort to prototype, uncertain payoff as-is,
+higher payoff if camera-motion compensation is added. Reimplementing naive
+two-frame differencing restricted to a search region (e.g. near the
+pose-predicted hand/wrist position, which this project could get from
+Apple's own on-device `VNDetectHumanHandPoseRequest`, already logged
+2026-11-18) is a half-day spike, not a research project — but on handheld
+footage it needs at least a cheap global-motion estimate (e.g. phase
+correlation or sparse optical flow on the background) subtracted out
+first, or it will just flag camera pans as candidates. Worth a quick
+internal spike against this project's own outdoor camouflage failure
+clips before investing in anything heavier (YOLOV, TrackNetV3/V4) from
+this log's camouflage entries, specifically because it's cheap enough to
+falsify fast; it is not a replacement for a trained detector on its own.
