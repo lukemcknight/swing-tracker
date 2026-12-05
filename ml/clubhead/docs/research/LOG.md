@@ -79,3 +79,84 @@ fix the camouflage failure mode at all and does *not* solve the
 of whatever blurred examples do exist, and still needs a small set of real
 blurred clubhead frames to validate against. Worth a scoped spike once
 Phase 1 YOLO training exists to modify, not worth blocking anything on now.
+
+---
+
+## 2026-12-05 (second run)
+
+**Repo-state note (still applies):** same caveat as the entry above — this
+run also found no `v1-failure-analysis.md`, `data-engine.md`, or YOLO11n
+model in the repo yet. Treating the brief's two failure modes as the
+anticipated *direction* (per the Phase 0 design spec), not as measured facts.
+
+**Cross-day note:** this run can see (via `git log`/branches, not via
+`LOG.md`, which always starts empty because every `research/clubhead-*`
+branch forks fresh from `main`) that dozens of same-shaped research
+branches already exist going back to August, none merged to `main`. Several
+already cover close neighbors of what's below — e.g. a 2026-11-30 entry on
+YOLOFT/XS-VID and a 2026-12-01 entry on CamSAM2, both temporal/motion
+approaches to the camouflage side. Flagging this as a process issue
+separately; it means `LOG.md`'s "off-limits, don't repeat" instruction only
+works *within* a single day's chain, not across days, so cross-day
+duplication is likely and this log cannot be trusted as a complete record
+of what's already been considered.
+
+**What it is:** *YOLOV* / *YOLOV++* — "YOLOV: Making Still Image Object
+Detectors Great at Video Object Detection" (AAAI 2023) and its IJCV-2025
+follow-up YOLOV++. A one-stage video object detector built on YOLOX: it
+runs the normal per-frame detector to propose candidate regions, then a
+Feature Aggregation Module re-scores/re-classifies each candidate using
+the *features of the same region across nearby reference frames*, weighted
+by how related each reference frame is to the current one.
+
+**URL:** https://github.com/YuHengsss/YOLOV (code, weights, logs). Papers:
+AAAI 2023 (arXiv 2208.09686, not independently re-fetchable from this
+session — arxiv.org is not on this session's network allowlist) and
+YOLOV++ (IJCV 2025, arXiv 2407.19650).
+
+**Licence:** Verified directly — `LICENSE` file in the repo root
+(`raw.githubusercontent.com/YuHengsss/YOLOV/master/LICENSE`) is the
+**Apache License, Version 2.0**. Commercial use is permitted under
+Apache-2.0 (attribution + notice-of-changes required; no copyleft). README
+confirms the repo is actively maintained (update entries through Feb 2026,
+IJCV acceptance Sep 2025) and ships code + pretrained weights, not just a
+paper.
+
+**Failure mode addressed:** primarily camouflage, secondarily motion blur.
+It's a genuinely different mechanism from everything logged so far
+(BlurBall above = single-frame auxiliary regression head; this = explicit
+cross-frame feature re-scoring of existing candidates) and matches the
+brief's call for "multi-frame and temporal methods... because motion is
+what separates a moving clubhead from static foliage."
+
+**Why it matters for this model specifically — and an important limit:**
+the clubhead's camouflage failures are described as producing *zero*
+candidates even at confidence 0.05 in the failing frame. YOLOV's FAM only
+re-scores candidates that the per-frame detector already proposed in the
+*current* frame — it does not generate new candidate regions from motion
+alone, it just gives existing low-confidence candidates in the current
+frame a second, temporally-informed score using neighboring frames'
+features at that same location. So it would help a borderline case (some
+non-zero signal in the current frame that's just under threshold) but would
+**not** rescue a true zero-candidate frame by itself. It would help the
+motion-blur regime more cleanly: a blurred frame usually still produces a
+weak, mis-shaped candidate, and that's exactly where cross-frame
+re-scoring should recover confidence. To actually fix the zero-candidate
+camouflage case would need motion-based candidate *proposal* (e.g.
+frame-differencing or optical flow to seed candidates where something
+moved, independent of per-frame appearance) layered in front of this —
+YOLOV itself doesn't do that.
+
+**Effort vs. payoff:** High effort, moderate-plausible payoff, and a real
+architecture mismatch to flag: YOLOV is built on YOLOX, not on
+Ultralytics YOLO11n (the model this project is standardized on and the one
+with a clean CoreML export path). Porting the Feature Aggregation Module
+onto YOLO11n's head is a nontrivial reimplementation, not a drop-in
+dependency, and on-device inference would need to feed multiple frames'
+features into the CoreML graph instead of one — a meaningfully larger
+on-device engineering lift than the current single-frame export. Given
+that, this is worth reading closely as a design reference for a future
+temporal-fusion milestone, but not worth attempting before Phase 1 (first
+YOLO11n training run) exists, and even then it only closes part of the gap
+(blur) — it needs to be paired with a motion-based proposal mechanism to
+touch true zero-candidate camouflage frames.
