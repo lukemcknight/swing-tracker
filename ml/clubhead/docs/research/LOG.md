@@ -601,3 +601,93 @@ moves the needle, before committing to the more invasive masked/local-blur
 version this project's footage actually calls for. Do not expect it alone to
 close the blur gap; treat it as the "cheapest thing to try first and
 measure," not the fix.
+
+---
+
+## 2026-12-06 (fourth run) — `gsegovia2018/golf-partner` PR #212/#213: a second, independent shipping golf app's clubhead detector, verified as a worked precedent for dodging the AGPL trap this log keeps flagging, plus a corroborating occlusion/motion-fallback failure case
+
+**Rotation context:** Bullet 4 (golf-specific club tracking implementations),
+crossing into bullet 1's licensing angle. Checked many generic-ML leads this
+run first (NfS/GOPRO blur benchmarks, YOLOv13, LW-DETR, Hyper-YOLO,
+SoccerSynth, CAMotion, VNGenerateOpticalFlowRequest, AGPL-vs-Ultralytics
+itself) — all already logged somewhere in this log's ~150-day history
+(confirmed by grepping every `research/clubhead-*` branch's `LOG.md`, not
+just this chain's). This is a real, independently-sourced case study, not a
+new name for an already-covered technique.
+
+**What it is:** `gsegovia2018/golf-partner` is a separate, unrelated golf
+swing-analysis app (JS/TS, Kotlin native module) with its own clubhead
+detector. PR #212 (`tools/swing-lab`) trains and exports it; PR #213 ships it
+in the app, **merged to `master` 2026-10-16** (merge commit `b284fb0`). Both
+were read directly via GitHub's PR pages, and the critical licensing claim
+was independently re-fetched from the raw file at the exact merge commit
+(not taken from the PR description).
+
+**URL:** https://github.com/gsegovia2018/golf-partner/pull/212 ,
+https://github.com/gsegovia2018/golf-partner/pull/213 . Primary-source fetch:
+https://raw.githubusercontent.com/gsegovia2018/golf-partner/9d55545ab48c0d38829ba54c9079174e5a55a304/modules/golf-swing/THIRD_PARTY.md
+(confirmed live, quoted verbatim below). The repo itself carries no
+root-level `LICENSE` (confirmed via a direct repo-page fetch) — not a licence
+we could use, and not needed; nothing from `golf-partner`'s own code is
+proposed for reuse here, only the architecture/licensing *choice* it made.
+
+**Licence — read verbatim from `THIRD_PARTY.md` at the merge commit:**
+> | YOLOX (Megvii) | Apache 2.0 | Club-head detector architecture and COCO
+> starting weights | Only the Apache-2.0 code and weights are used. |
+> | Golf Club Tracking dataset (`club-head-tracking/golf-club-tracking`, v2),
+> Roboflow Universe | CC BY 4.0 | Training data for the club detector |
+> Modified: the shipped `club_yolox_tiny_v1.tflite` is fine-tuned detector
+> weights derived from this data. |
+> ...
+> No AGPL-3.0 code or weights ship in this module. The Ultralytics YOLO11m
+> checkpoint is lab-only and nothing derived from it ships.
+Commercial use: **permitted** — YOLOX is Apache-2.0, the Roboflow dataset is
+CC BY 4.0 (attribution required), and the PRs are explicit that Ultralytics
+YOLO11m is used only as a disconnected lab baseline, never exported or
+shipped, specifically to avoid incurring AGPL-3.0. (The Roboflow
+`golf-club-tracking` dataset itself is already in this log, logged
+previously via the `nishsm/SwingTrace` project — not new. What's new is this
+independent second user of it, and the explicit AGPL-avoidance pattern.)
+
+**Which failure mode this addresses:** Primarily camouflage/occlusion,
+secondarily the licensing-architecture question this log has raised ~20
+times (bullet 1) without a concrete shipped counter-example until now.
+PR #212's commit message for the earlier, parked `track_impact.py`
+prototype states a **motion-based** clubhead position "cuts impact error
+from 7-30 cm to 3-4 cm" at the pre-impact checkpoint specifically, but found
+the *other* checkpoints (`shaftDown`, `shaftThrough`) unreachable by the same
+method "because the club was end-on or behind the body" — i.e. motion alone
+breaks down exactly where appearance also breaks down (occlusion/edge-on
+views), the same limit this log already derived independently from YOLOV and
+`swingpositions` (2026-12-05). The learned YOLOX-tiny detector's own
+documented failure, on a real device test, is the same shape: of 13 frames,
+the one miss was "P6, where the head is behind the thigh."
+
+**Why it matters for this model specifically:** three concrete, independently-
+sourced data points this project didn't have before: (1) a second production
+app, unrelated to `nishsm/SwingTrace`, reached for the same CC BY 4.0
+Roboflow dataset and the same non-Ultralytics-architecture solution to the
+AGPL problem — this log has recommended "consider a non-AGPL architecture"
+in the abstract many times; this is the first verified case of someone
+actually shipping that choice, with a bill-of-materials to copy the pattern
+from. (2) Their reported numbers (16/16 lab heads found, median error 4.0 cm;
+12/13 on one real device clip) are a second external reference point
+alongside this project's own 82%/77% figures and `nishsm`'s 71.6%, letting
+future comparisons triangulate rather than rely on one outside source. (3)
+Their one documented device-test miss (thigh occlusion) and their parked
+motion-fallback's documented blind spot (end-on/behind-body) both land on
+occlusion, not blur — a third independent corroboration, on top of this
+log's own prior analysis, that occlusion-shaped camouflage is the harder of
+the two failure modes to close with either appearance-only or motion-only
+methods alone.
+
+**Effort vs. payoff:** Low effort (reading two PRs and one file), payoff is
+informational/corroborating rather than a technique to implement directly.
+It does not hand over code or weights worth taking (their own repo ships no
+licence for its own code, and the detector itself is trained on a dataset
+this log already has). The actionable takeaway is narrow but concrete: if
+this project ever needs to ship a non-AGPL fallback architecture (e.g. for
+an Android port, or to avoid the Ultralytics Enterprise licence question
+entirely), YOLOX-tiny + the same Roboflow `golf-club-tracking` dataset is now
+a *proven*, not just theoretical, path — worth citing as precedent, not
+worth a dedicated spike on its own.
