@@ -522,3 +522,82 @@ in hand and its capture conditions (indoor/outdoor, lighting, resolution) are
 confirmed to add something this project's own ~2,200+label pool doesn't
 already have. The concrete next action, if this is worth following up, is
 the email request, not a training-pipeline change.
+
+---
+
+## 2026-12-06 (third run) — Albumentations `MotionBlur`, pluggable directly into Ultralytics YOLO11n's existing training pipeline, verified from source on both sides
+
+**Rotation context:** Bullet 2 (motion blur specifically — augmentation this
+time, not architecture or benchmarking). Everything logged against blur so
+far (BlurBall, BOCCHi/MSDCT-UNet) has been a detector-side or QA-side
+technique with no commercially-clean code to run; this is the opposite
+shape — a trivially available, permissively-licensed augmentation, checked
+against whether it actually plugs into this project's own training stack.
+
+**What it is:** `albumentations`' `MotionBlur` transform — convolves the
+image with a randomly-oriented line kernel to simulate a directional motion
+streak, with `angle_range` controlling the streak's orientation (0–360°) and
+`direction_range` controlling forward/backward bias along that line (the
+docstring itself gives "camera shake" and "object motion" as the two
+intended use cases). Checked directly against the class source, not
+documentation (the docs site, `albumentations.ai`, is DNS-blocked from this
+sandbox — the same standing egress gap flagged throughout this log; `github.com`
+and `raw.githubusercontent.com` were reachable and used instead).
+
+**URL:** Library: https://github.com/albumentations-team/albumentations .
+Transform source (fetched directly):
+https://github.com/albumentations-team/albumentations/blob/main/albumentations/augmentations/blur/transforms.py .
+License file (fetched directly):
+https://raw.githubusercontent.com/albumentations-team/albumentations/main/LICENSE .
+Cross-checked against Ultralytics' own integration point (fetched directly):
+https://raw.githubusercontent.com/ultralytics/ultralytics/main/ultralytics/data/augment.py .
+
+**Licence — read verbatim:** MIT License (Copyright Vladimir Iglovikov,
+Alexander Buslaev, Alexander Parinov, and contributors). Standard MIT terms:
+"Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software... to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software... subject to... the above
+copyright notice and this permission notice shall be included." **Commercial
+use is permitted**, attribution-only, no copyleft.
+
+**Which failure mode this addresses:** Motion blur, directly — this is the
+first *augmentation* technique logged (as opposed to a detector architecture
+change or a blur-detection benchmark), targeting the exact gap stated in the
+brief: training data is short of genuinely blurred clubhead examples (median
+box elongation 1.60, p90 3.01).
+
+**Why it matters for this model specifically — and the real limitation,
+checked not assumed:** This project trains YOLO11n via Ultralytics, and
+Ultralytics' own data pipeline already has a `transforms` constructor
+argument on its internal `Albumentations` wrapper class that accepts a
+custom list of transform objects in place of its defaults — confirmed by
+reading `ultralytics/data/augment.py` directly, not inferred from
+documentation. Its *default* list (also read directly) is `Blur(p=0.01)`,
+`MedianBlur(p=0.01)`, `ToGray(p=0.01)`, `CLAHE(p=0.01)`, plus three
+brightness/gamma/compression transforms at `p=0.0` (disabled) — **`MotionBlur`
+is not in that default set**, so today none of this project's training runs
+get directional blur augmentation at all, only an occasional uniform
+`Blur`/`MedianBlur` at 1% probability, which does not produce an
+elongated streak and would not teach the detector anything about the
+labeling spec's "box the full motion-blur streak" convention. Adding
+`MotionBlur` (plus matching bounding-box elongation when the kernel is long
+enough to plausibly extend the visible object) is a config-level change, not
+a custom training loop. **The honest limitation:** `MotionBlur` convolves
+the *entire* frame with one kernel — it is camera-shake-shaped, blurring
+background and clubhead alike uniformly. Real golf-swing blur is closer to
+*local* object motion (the club moving fast against a comparatively static
+background/camera), which this transform does not model — applying it
+naively would make backgrounds blurrier than real footage ever shows,
+risking a new, synthetic kind of mismatch rather than fixing the real one.
+A locally-masked version (blur restricted to the labeled clubhead bbox,
+composited back onto the sharp frame) would need to be hand-written on top
+of this; it does not ship as an option.
+
+**Effort vs. payoff:** Low effort, moderate-but-capped payoff. Trying the
+default whole-frame `MotionBlur` is close to a one-line config change once
+Phase 1 YOLO11n training exists — worth doing early as a cheap baseline
+experiment specifically to measure whether elongated-box exposure alone
+moves the needle, before committing to the more invasive masked/local-blur
+version this project's footage actually calls for. Do not expect it alone to
+close the blur gap; treat it as the "cheapest thing to try first and
+measure," not the fix.
