@@ -439,3 +439,86 @@ checking back on the code release, and it reconfirms (rather than assumes)
 that the code gap is real today, 2026-12-06, not stale information. Worth a
 single direct repo check again in a month or two for the code; not worth
 anything heavier before then.
+
+---
+
+## 2026-12-06 (second run) — GolfPose (ICPR 2024): golf-specific club+golfer detection and pose dataset with an EULA that explicitly permits commercial model training
+
+**Rotation context:** Bullet 4 (golf-specific pose/club tracking), crossing
+into bullet 1 (commercially-licensed training data) — the second is the
+notable part, since every dataset logged so far this week (BOCCHi/
+MSDCT-UNet, YUV20K) has been CC BY-NC / research-only, and the generic
+Roboflow golf-club listings found in earlier runs couldn't be checked at all
+(`universe.roboflow.com` is still DNS-blocked from this sandbox, confirmed
+again this run).
+
+**What it is:** *GolfPose: From Regular Posture to Golf Swing Posture*
+(Lee, Zhang, Wu, Tseng — National Yang Ming Chiao Tung University, PAIR
+Lab), accepted ICPR 2024, with a companion RRPR 2024 dataset paper. Detector
+models are trained with either a 2-class ("golfer", "club") or 1-class
+("golfer-with-club") label set, plus 2D/3D pose models fine-tuned
+specifically for golf-swing posture (HRNet/ViTPose/DEKR/MixSTE backbones).
+This is body-pose-first work with a club *detection* class alongside it, not
+a clubhead-only detector — flagging that mismatch up front.
+
+**URL:** Code: https://github.com/MingHanLee/GolfPose . Paper:
+https://minghanlee.github.io/papers/ICPR_2024_GolfPose.pdf . Dataset request:
+email mhlee.cs09@nycu.edu.tw (gated — not a self-serve download link).
+
+**Licence — verified by fetching the repo's actual `LICENSE` and `README`
+files directly, not inferred from a badge:** a custom EULA, not an OSI
+licence. Key terms, read directly: a limited, non-transferable licence to
+use the dataset for internal research, evaluation, and **training machine
+learning models**, and **"you are allowed to use the dataset for commercial
+model training"** — the README states this explicitly. Models trained on it
+may ship in commercial products. Prohibited: redistributing or reselling the
+raw data (images/video/annotations) itself, or lightly-modified copies;
+using it for face recognition / person-identification; implying the
+authors or university endorse derived work. Required: citation of the
+GolfPose paper/dataset in both academic and commercial-product
+documentation. Terminates automatically on breach, requiring deletion of
+all held raw-data copies. **Net: commercial use of models trained on this
+data is permitted; commercial redistribution of the raw data is not** — a
+real and usable licence, rarer than it sounds in this space.
+
+**Which failure mode this addresses:** Neither confirmed directly. This is
+a generalization/diversity dataset (more subjects, more capture setups,
+likely a different population of golfers than this project's own ~29% phone
+footage), which is the kind of thing that helps camouflage more plausibly
+than blur — different clothing, backgrounds, and capture rigs is exactly
+what widens coverage against dark-clothing/foliage camouflage. But the
+README gives **no information on indoor/outdoor setting, lighting, or frame
+rate/shutter speed**, so I cannot claim it contains either camouflage-like
+clutter or motion blur specifically — unlike BOCCHi/YUV20K (clearly
+research-only) or BlurBall (clearly blur-focused), this one's actual content
+profile is unverified without requesting access.
+
+**Why it matters for this model specifically — and the real gaps:**
+1. **The class granularity is wrong for direct reuse.** This project's
+   detector is clubhead-only (shaft and grip explicitly excluded per
+   `labeling-spec.md`); GolfPose's classes are "club" (whole club, implied
+   shaft+head) or "golfer-with-club" (the entire person). Neither is a
+   drop-in label — reusing this data would mean re-annotating a clubhead
+   sub-box within an already-labeled club/person region, which is real
+   relabeling work, not free data.
+2. **Access is gated and manual**, not an instant download — a human has to
+   email the author and wait for authorization, which this run did not do
+   (so dataset size, frame count, and capture conditions remain unverified
+   beyond what the README states, which is nothing on those specifics).
+3. **The commercial-use term is the genuinely new, valuable fact here.**
+   Most golf-adjacent academic datasets found across this log so far are
+   CC BY-NC/research-only (YUV20K, BOCCHi) or simply undocumented. A real
+   academic dataset with an EULA that affirmatively green-lights commercial
+   model training (with attribution, no raw-data redistribution) is the
+   kind of licence this project's data engine should actually be looking
+   for — worth tracking as a precedent/example even where the content
+   itself turns out to be a weak fit.
+
+**Effort vs. payoff:** Low effort to pursue the next step (send one email to
+ask for access and the actual capture-condition details), genuinely unknown
+payoff until that happens. Do not invest in integration work — relabeling
+pipeline changes, format conversion — before an actual sample of the data is
+in hand and its capture conditions (indoor/outdoor, lighting, resolution) are
+confirmed to add something this project's own ~2,200+label pool doesn't
+already have. The concrete next action, if this is worth following up, is
+the email request, not a training-pipeline change.
