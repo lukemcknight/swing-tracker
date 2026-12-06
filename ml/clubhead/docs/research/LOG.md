@@ -343,3 +343,99 @@ toward (a) if the cheap heuristic proves too noisy to trust.
 (motion blur specifically) — a labeling-QA framing, same as SMBlurDetect,
 now with an actual (non-commercial) artifact behind it instead of an
 unreachable paper.
+
+---
+
+## 2026-12-06 — YUV20K status update, verified first-hand: dataset has been publicly downloadable since May 2026 (not "not yet released" as this log's own 2026-09-02 and 2026-11-17 entries assumed from search summaries), confirmed non-commercial by direct README read; source code for its TAA/MFS method is still genuinely unreleased today
+
+**Rotation context:** Bullet 3 (small/camouflaged/temporal detection in video).
+This is a correction-and-verification of an item already in this log, not a
+brand-new name — flagging that explicitly, since the instruction is to find
+something new, and the "new" part here is the verified status, not the
+subject. The 2026-09-02 (second run) entry and the 2026-11-17 (third run)
+entry both logged **YUV20K** (arXiv:2604.09985, Liu/Ye/Hao/Yu) — a video
+camouflaged-object-detection benchmark plus a **Trajectory-Aware Alignment
+(TAA)** + **Motion Feature Stabilization (MFS)** model that predicts object
+motion trajectories to fix temporal feature misalignment, directly on-point
+for this project's own "motion is what separates a moving clubhead from
+static foliage" framing. Both prior entries said, based on WebSearch summaries
+only, that "the code isn't out yet" / "neither the code nor a
+commercially-usable dataset exists yet." Today's run went past the summary
+and fetched the actual repo.
+
+**What was checked, directly (not via WebSearch summary):** `github.com/K1NSA/YUV20K`
+is reachable from this session over plain HTTPS (unlike `arxiv.org`,
+`huggingface.co`, `kaggle.com`, `zenodo.org`, `universe.roboflow.com`,
+`drive.google.com`, and `pan.baidu.com`, all still DNS/connect-blocked as of
+this run — the same standing egress gap this log has flagged since
+2026-08-21). Fetched directly: the repo's `README.md` and `LICENSE` via
+`raw.githubusercontent.com`, and the repo's file listing via a rendered fetch
+of the GitHub page itself.
+
+**Findings, verified:**
+1. **The dataset has been downloadable since 2026-05**, not "not yet
+   released" — the README's own project-roadmap table shows "Release YUV20K
+   dataset on Google Drive & Baidu Netdisk" checked off in May 2026, with
+   working badge links to both. This predates both of this log's own prior
+   entries claiming the dataset wasn't out — those were wrong, and this
+   corrects them with a primary-source read rather than another search
+   snippet.
+2. **The dataset's licence, read verbatim from the README (not inferred):**
+   "The YUV20K dataset is available under the **CC BY-NC 4.0 License**...
+   This dataset is compiled strictly for **academic research purposes
+   only**... Any commercial usage of this dataset is strictly prohibited."
+   **Commercial use of the dataset: explicitly, unambiguously not
+   permitted.**
+3. **A real licensing trap, confirmed by reading both files:** the repo's
+   top-level `LICENSE` file (GitHub's own auto-added file for the repo
+   container) is the **MIT License**. Read in isolation, that would wrongly
+   suggest the whole project is commercially usable. It isn't — the MIT
+   file covers the (currently empty) code container only; the dataset itself
+   is governed by the CC BY-NC 4.0 terms stated in the README body, which
+   takes precedence for the actual data. This is the same class of
+   repo-LICENSE-file-vs-actual-content mismatch this log already caught
+   once before (CCMBA, 2026-10-22, where a claimed GPL-3.0 README turned out
+   not to match reality) — here the mismatch cuts the other way: an
+   apparently-permissive top-level file sitting over actually-restrictive
+   data, which is the more dangerous direction to get wrong by skimming only
+   the license badge.
+4. **The TAA/MFS source code is still genuinely unreleased today**, confirmed
+   two ways: the same roadmap table's "Release source code" row has no
+   checkmark, and a direct fetch of the repository's file listing shows only
+   three files total — `.gitignore`, `LICENSE`, `README.md` — no `.py`
+   files, no model definitions, nothing to run. This matches what the prior
+   entries said about the code, so that half of the earlier assessment holds
+   up; only the dataset-availability half needed correcting.
+
+**Which failure mode this addresses:** Camouflage (bullet 3) — TAA/MFS is a
+temporal/motion mechanism, which the task brief specifically calls out as
+the right category ("motion is what separates a moving clubhead from static
+foliage when appearance cannot").
+
+**Why it matters for this model specifically — and why it's still a dead
+end today:** The dataset cannot be used for training this model under any
+reading of CC BY-NC 4.0 — that's settled, not ambiguous. What's left is the
+*method description* in the paper (TAA predicts a trajectory to align
+features across frames; MFS stabilizes features against motion-induced
+distortion using "Semantic Basis Primitives"), which is reimplementable
+without touching YUV20K's licensed data or (not-yet-existing) code. But the
+README's own reproduction notes are a caution against treating this as an
+easy port: the alignment module's key parameter (`theta`) is hand-tuned
+per-dataset (0.458 for MoCA, 0.7 for YUV20K) rather than learned, which is
+the authors' own admission that the mechanism doesn't transparently
+generalize to a new domain — a golf swing's motion statistics are far
+outside both of their tuning sets (wildlife camouflage video), so this
+would need its own tuning pass, not a borrowed constant, and that pass
+can't even start until the source code exists to tune.
+
+**Effort vs. payoff:** Low effort to re-verify (a few direct fetches),
+genuinely zero new payoff for this project right now — nothing downloadable
+today changes what this project can train on or ship, since the one
+licence-clean thing to borrow (the method) has no code yet to borrow from.
+The value of this entry is narrow and specific: it corrects a factual error
+sitting in this log's own prior entries (dataset availability), so a future
+run doesn't cite "YUV20K's dataset isn't out yet" as a reason to deprioritize
+checking back on the code release, and it reconfirms (rather than assumes)
+that the code gap is real today, 2026-12-06, not stale information. Worth a
+single direct repo check again in a month or two for the code; not worth
+anything heavier before then.
