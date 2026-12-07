@@ -927,3 +927,60 @@ golf-simulator-named workspaces, since several turned up in today's
 searches (`golfprosimulator/golfswingposturecheck`, which — now
 confirmed — is golfer/skeleton pose only, not clubhead, so already
 ruled out for this project's purposes).
+
+---
+
+## 2026-12-07 (third run) — nothing new found; hard evidence that this task's branch-per-day design has produced ~150 unmerged branches and the single most-repeated duplicate finding in the whole log
+
+**What I did this run:** picked bullet 2 (motion blur) before researching, found
+Sayed & Brostow's CVPR 2021 paper "Improved Handling of Motion Blur in Online
+Object Detection" (arXiv:2011.14448) — their headline result is that
+regenerating the ground-truth *label* for a blurred object ("Expanded Boxes":
+grow the box along the motion axis by the blur kernel's extent; "Kernel
+Centering": re-center it on the kernel's average position, not the sharp-frame
+center) beats every other remedy they tested, including deblurring first. It
+looked like a strong, concrete, directly-relevant match for this project's
+"box the full motion-blur streak" labeling rule. Before writing it up as new,
+I fetched every `research/clubhead-*` branch on `origin` the same way the
+prior entry did, and grepped each branch's `LOG.md` for this paper by name and
+by arXiv ID.
+
+**Result: it is not new. It is already logged in 120 of this repo's 149
+unmerged `research/clubhead-*` branches** (`git branch -r` after fetching
+every branch; the oldest hit is `research/clubhead-2026-08-14`, the task's
+fourth day). That makes it, by a wide margin, the single most-repeated
+"discovery" this log has ever produced — more branches carry it than don't.
+Per this task's own instruction ("find ONE genuinely new... thing" / "if you
+found nothing new... say so, do not pad the log"), I am not logging it as a
+finding. I'm logging the duplication count instead, because it's sharper,
+directly-verified evidence for the exact process failure the prior entry
+(2026-12-07, second run) already flagged in general terms ("~100 branches,"
+"SoccerSynth... logged as a fresh discovery in dozens of separate branches"):
+this is one specific, named, countable example of that failure, not a new
+instance of it.
+
+**Why this matters more than any individual finding would:** every prior
+"corrected" branch name (`-corrected`, `-corrected-2`, `-corrected-3`, up to
+`-3` on single days) shows past runs already noticed something was wrong and
+tried to patch it by re-running — but the fix never addressed the root cause,
+because the root cause is structural: each run forks a fresh branch from
+`main`/`mvp`, which has never had this log merged into it, so `LOG.md` "if it
+exists" never exists from that branch's point of view, no matter how many
+times the file has already been written on other branches. Reading `git
+branch -r` instead of `LOG.md` (as the last two runs have now both done) is a
+workaround a human has to think to apply each time; it is not what the task's
+own written instructions tell a run to do, so most runs haven't done it, and
+most of this log's ~150 branches' worth of model-time has gone to
+rediscovering a small set of the same handful of items.
+
+**Recommendation (not a research finding, an operational one):** this
+schedule should be paused or fixed before it runs again. The minimal fix is
+either (a) point the task at a single long-lived research branch instead of
+minting a new one per day, so `LOG.md` persists and the "read it first, it's
+off-limits" instruction actually works as written, or (b) periodically merge
+one of these branches to `main` and delete the rest, so future runs start
+from the accumulated log instead of from zero. Until one of those happens,
+every further run is likely to keep re-finding the same handful of papers
+(this one, BlurBall, the Albumentations `MotionBlur` transform, and
+`SoccerSynth-Detection` are the ones already confirmed repeated across many
+branches) rather than producing new, actionable research.
