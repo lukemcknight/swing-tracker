@@ -822,3 +822,108 @@ dead end and instead measure this project's current model against *some*
 indoor footage, because an outside, primary-source-verified project just
 demonstrated the failure mode this project assumed (indoor = unmeasurable)
 is not universal.
+
+---
+
+## 2026-12-07 (second run) — process note on this log's own sprawl, plus one new, licence-unconfirmed indoor-simulator dataset lead (`golfsimulator/golfclub-quclm`)
+
+**Process note (read this before trusting "off-limits" above):** before
+researching, I fetched every `research/clubhead-*` branch on `origin`
+(`git branch -r`) to check for duplicates, since this file only carries
+forward 2026-12-05 through 2026-12-07 and several of this file's own
+entries already warn that cross-day coverage can't be trusted. The actual
+situation is worse than those warnings imply: there are **~100 unmerged
+`research/clubhead-*` branches** going back to 2026-08-12, including many
+same-day `-corrected`, `-corrected-2`, `-corrected-3` variants, and the
+large majority of them independently "discover" and log the *same* handful
+of findings as if new — most strikingly, a single finding
+("SoccerSynth-Detection", a synthetic soccer dataset with simulated camera
+blur) appears to have been logged as a fresh discovery in dozens of
+separate branches across nearly all of November. Several other findings
+(the teacher/student blur-distillation technique, the Albumentations
+`MotionBlur` transform, BlurBall) are each repeated across many branches
+too. None of these ~100 branches are merged to `main`, so none of this
+research has ever reached anyone who could act on it, and the compute
+spent on the repeat discoveries looks to have produced near-zero
+incremental value. I'm flagging this here because it's a direct
+consequence of this task's own design (`research/clubhead-YYYY-MM-DD`
+branches that fork fresh from `main`/`mvp` every run, with instructions to
+read "LOG.md if it exists" — which it never does, from that starting
+point) — not something a single run can fix, but worth the task owner
+knowing about and reported out-of-band this run. This entry itself was
+only able to avoid repeating prior work by manually crawling all ~100
+branches rather than relying on the file in front of me.
+
+**What it is:** a Roboflow Universe object-detection dataset,
+workspace **`golfsimulator`**, project `golfclub-quclm`
+(`https://universe.roboflow.com/golfsimulator/golfclub-quclm`). Multiple
+independent search-engine-indexed snippets of that exact URL consistently
+describe it as a 2-class detection project with roughly **9.9k images**,
+authored by a workspace whose name itself states its footage source
+(an indoor golf simulator bay) — which is precisely the kind of footage
+this project has never had any of (the own-swing and YouTube clips behind
+the current CreateML baseline are all normal outdoor/handheld video; this
+project's `indoor_test` set is separately noted elsewhere as quarantined
+as unusable). This is a genuinely new lead: it does not appear anywhere in
+this file's prior entries, and it is a different project from all three
+"open leads" the previous entry (`m0ntydad0n/swingtrack`, 2026-12-07 first
+run) named (`Golf Club Keypoints` v8, `golf_club_pose` v4,
+`golf-club-tracker` v2) — none of those three names matched this one in
+a follow-up search either.
+
+**Licence: UNCONFIRMED — do not use this dataset until someone with working
+access reads the licence field themselves.** `universe.roboflow.com` is
+blocked by this session's network policy — confirmed directly, not
+assumed: both the `WebFetch` tool and a raw `curl` from this session fail
+to even resolve/connect to the host (the proxy's own diagnostics describe
+this as the destination host not being allowed for this session, not a
+transient error, so it was not worth retrying). Every detail above about
+this dataset's existence, image count, and class count comes from
+third-party search-engine snippets of the page, not from a page I loaded
+and read myself, so per this log's own standard I am treating its
+existence as credible (multiple independent, consistent snippets citing
+the exact URL) but its licence as **not verified**, full stop — the
+"Open Source Dataset" citation-block label that showed up in one snippet
+is Roboflow's generic badge for any public project page, not a licence
+name, and must not be read as one.
+
+**Failure mode addressed:** camouflage and motion blur, potentially both,
+and this is exactly why it's worth flagging despite the unverified
+licence: it is the first lead in this log's history (across the files
+this run or prior runs could actually see) that targets the project's
+*indoor/simulator* gap specifically, rather than golf footage shot
+outdoors in daylight. Indoor simulator-bay lighting is lower and more
+even, shutter speeds are typically longer, and the backdrop (bay netting,
+mats, side walls) is a visually different kind of clutter from outdoor
+foliage — so a verified indoor dataset would speak to both failure modes
+at once in a way nothing else logged so far does, purely because of
+*where* it was shot, not any clever technique.
+
+**Why it matters for this model specifically:** this project has
+literally never measured its own performance on indoor footage (the
+`indoor_test` set is quarantined), and the brief for this research task
+explicitly names indoor/simulator-bay footage as the place real motion
+blur is expected but has never been checked. If `golfclub-quclm`'s ~9.9k
+images turn out to be genuinely from simulator-bay play, under a licence
+that permits commercial training, it would be a meaningfully-sized,
+directly-on-domain dataset for exactly the untested regime — a different
+kind of contribution than this log's other dataset leads, most of which
+are outdoor-course or broadcast footage.
+
+**Effort vs. payoff:** Low effort to resolve the open question (one
+page load from a host that isn't blocked for whoever does this next),
+but I could not do it myself this run, so the payoff right now is
+"a lead worth a five-minute check," not a usable dataset. If the licence
+turns out to be CC BY 4.0 or similarly permissive (as most other
+Roboflow Universe golf-club datasets in this space are, per this log's
+own prior entries), the payoff could be high relative to effort — it's a
+pre-existing labeled dataset, not something anyone has to go shoot. If the
+licence is non-commercial or the images turn out not to actually be
+simulator-bay footage (workspace names on Roboflow are not verified by
+Roboflow itself), this is a dead end. Someone should resolve this
+specific open question before it's worth spending more research-run
+effort on neighboring Roboflow projects from the same handful of
+golf-simulator-named workspaces, since several turned up in today's
+searches (`golfprosimulator/golfswingposturecheck`, which — now
+confirmed — is golfer/skeleton pose only, not clubhead, so already
+ruled out for this project's purposes).
