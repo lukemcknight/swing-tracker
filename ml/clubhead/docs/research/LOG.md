@@ -984,3 +984,52 @@ every further run is likely to keep re-finding the same handful of papers
 (this one, BlurBall, the Albumentations `MotionBlur` transform, and
 `SoccerSynth-Detection` are the ones already confirmed repeated across many
 branches) rather than producing new, actionable research.
+
+---
+
+## 2026-12-07 (fourth run) — nothing new found; independently reproduced a near-duplicate, thirding the recommendation to pause this schedule
+
+**What I did this run:** picked bullet 5 (data synthesis/augmentation for
+the blur regime) before reading this log, and found "Improving Robustness
+of Semantic Segmentation to Motion-Blur Using Class-Centric Augmentation"
+(CCMBA, CVPR 2023, Aakanksha & Rajagopalan) — a technique that alpha-blends
+a kernel-blurred copy of just the labeled object back over an otherwise
+sharp frame, verified by actually cloning
+`https://github.com/aka-discover/CCMBA_CVPR23.git` and reading
+`ext_transforms.py` directly (confirmed the blend algorithm, confirmed no
+kernel-generation code ships, confirmed the README's GPLv3 claim has no
+matching `LICENSE` file in the repo). Before writing it up, I read this
+branch's own `LOG.md` (not a full 150-branch crawl — see below) and found
+the entry above at line 397 already names CCMBA by name, dated 2026-10-22,
+with the same GPLv3-README-mismatch detail. It is not new.
+
+**On the branch-sprawl finding (previous entry, same day):** I did not
+redo the full `git branch -r` / grep-every-branch crawl the prior two
+entries today already did — that exact exercise was performed twice in
+this log already today, with a conclusive, well-evidenced result (149
+branches, 120 duplicates of one single paper) and an explicit
+recommendation. Running it a third time today would be exactly the kind
+of repeat-effort-for-no-new-value this log is now built around
+documenting. Instead: I hit a real, independent duplicate (CCMBA) using
+only this branch's own `LOG.md` — the file the task's own instructions
+say to read — which is itself a small, convenient data point for the
+*content* of the problem (duplication is easy to hit even without
+crawling other branches, once a log gets this large) on top of the
+*process* diagnosis (branches never merge) already filed twice today.
+
+**Seconding the recommendation:** three independent runs today — bullet 2
+(prior entry), bullet 1 (the `golfclub-quclm` entry before that), and this
+one on bullet 5 — have now each separately concluded there is nothing left
+to productively add without either (a) resolving the `universe.roboflow.com`
+/ `arxiv.org` / `huggingface.co` network block that keeps stalling dataset
+and paper verification (reconfirmed blocked again this run via a direct
+`curl` to `universe.roboflow.com`, `roboflow.com`, `api.roboflow.com`,
+`arxiv.org`, and `huggingface.co` — all failed to connect; `storage.googleapis.com`
+by contrast returned a normal HTTP response, so this is a specific
+allowlist gap, not a general outage), or (b) fixing how this log persists
+across runs, per the previous entry's recommendation. I'm not logging a
+third independent description of the sprawl problem in detail — that's
+already on record immediately above — just confirming it held up against
+a fresh, independently-reached finding, and recommending this scheduled
+task be paused until a person decides on (a)/(b) rather than continuing to
+spend runs on it as-is.
