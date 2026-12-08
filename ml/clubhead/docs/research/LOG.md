@@ -186,3 +186,84 @@ it does not solve "training set is short of genuinely blurred clubheads" —
 it only prevents a lazy whole-image-blur implementation from wasting the
 attempt. Sourcing real blurred footage (indoor/simulator-bay/low-light
 clips) remains a separate, open area for a future run.
+
+---
+
+## 2026-12-08 — BlurBall: blur-center + length/orientation labeling, instead of a streak bounding box
+
+**What it is:** A 2025 paper and open-source implementation, "BlurBall: Joint
+Ball and Motion Blur Estimation for Table Tennis Ball Tracking" (Tübingen
+Cognitive Systems group), built on top of WASB (Widely Applicable Strong
+Baseline for Sports Ball Detection and Tracking). Same structural problem as
+this project: a small, fast-moving sports object (table-tennis ball instead
+of a clubhead) that turns into a motion streak in high-speed frames.
+
+**URLs:**
+- Paper: https://arxiv.org/abs/2509.18387 — **could not fetch directly**;
+  arxiv.org is outside this session's allowed network domains. Summary below
+  is from search-result snippets of the HTML mirror, not a direct read of the
+  PDF — flag accordingly.
+- Code: https://github.com/cogsys-tuebingen/blurball — fetched directly
+  (README + LICENSE.md) and verified live today.
+- Dataset download: https://cloud.cs.uni-tuebingen.de/index.php/s/C3pJEPKWQAkono7
+  — linked from the README, **not fetched/verified**, NextCloud share rather
+  than a repo.
+
+**Licence:**
+- Code — `LICENSE.md`, fetched verbatim:
+  > MIT License
+  > Copyright (c) 2023 NTT Communications Corporation
+  > Permission is hereby granted, free of charge, to any person obtaining a
+  > copy of this software and associated documentation files (the
+  > "Software"), to deal in the Software without restriction, including
+  > without limitation the rights to use, copy, modify, merge, publish,
+  > distribute, sublicense, and/or sell copies of the Software...
+
+  **Commercial use of the code/method is permitted.** (Copyright holder is
+  NTT, not the paper's authors — inherited from the WASB baseline this
+  builds on.)
+- Dataset — **no licence stated** on the README or near the download link.
+  The paper reportedly says source videos came from publicly available
+  online video under a Creative Commons licence, but that describes the
+  *source footage*, not a licence grant on the *released, re-annotated*
+  dataset. **Treat the dataset as unverified for commercial use** — don't
+  pull it into training data without an explicit licence answer from the
+  authors. It's also table tennis, not golf, so it isn't directly usable as
+  training data regardless of licence.
+
+**Which failure mode: motion blur**, primarily — secondarily relevant to
+camouflage since the underlying idea (explicit motion/blur feature instead
+of appearance alone) is the same direction needed to separate a moving
+object from static clutter.
+
+**Why it's relevant to this model specifically:** this project's own
+`labeling-spec.md` instructs annotators to box the full motion-blur streak
+as one bounding box, and separately flags that convention for revisit "if it
+turns out to drive path wobble" — and the measured label statistics (median
+elongation 1.60, p90 3.01, per the task brief) already suggest the
+convention isn't being followed consistently: blur is present in name but
+not in box geometry. BlurBall is a concrete alternative for exactly this
+situation — instead of a bounding box that grows and shrinks with blur
+length (noisy, inconsistent, hard for annotators to apply the same way every
+time, the same inconsistency the current spec is struggling with), label
+the blur **center** plus an explicit **length + orientation** vector. That
+decouples "where is the clubhead" from "how blurred is this frame," which is
+a plausible fix for a center-error metric that's already decent but divorced
+from phantom/jitter problems — those could be a box-geometry-consistency
+issue, not a data-volume issue. It also points at a concrete architectural
+option (HRNet-based multi-frame/MIMO input) for exploiting temporal signal
+on camouflaged frames, overlapping with the TrackNet entry above but via
+blur-explicit labels rather than a motion-difference channel.
+
+**Effort vs payoff:** Medium effort, potentially high payoff, but indirect.
+Not a drop-in dataset (wrong sport, unclear dataset licence) and not a
+drop-in model (ball vs. clubhead geometry differ). The payoff is the
+**labeling convention and target formulation** — re-deriving clubhead labels
+as (center, blur length, blur angle) instead of a single streak bbox, scoped
+as a labeling-spec experiment on a subset of already-labeled frames, is
+cheap to try (no new data collection) and would directly test whether
+box-geometry inconsistency, rather than insufficient blur-data volume, is
+the dominant driver of the "blur is underrepresented" finding. The
+multi-frame HRNet/MIMO architecture is a much bigger lift and shouldn't be
+undertaken on the strength of this one paper alone — noted as a lead, not a
+recommendation to act on now.
