@@ -95,3 +95,94 @@ scoped as an experiment/spike (train a 3-frame-stack YOLO variant on the
 existing data, A/B against the single-frame baseline on the failing
 camouflage/blur frames) before committing to an architecture change, not
 built straight into production.
+
+---
+
+## 2026-12-08 — Albumentations `MotionBlur` defaults don't match real swing blur, and blur globally rather than locally
+
+**What it is:** Verified, by reading source directly (not docs summaries),
+the exact behavior of Albumentations' `MotionBlur` transform — the
+augmentation the real design spec (`docs/superpowers/specs/2026-05-21-
+clubhead-detector-v2-design.md`, §4/§7) already names as the planned fix for
+missed frames during the blurred downswing, once the YOLO11n training
+pipeline exists. Source:
+`albumentations/augmentations/blur/transforms.py`, `MotionBlur.__init__`:
+
+```python
+def __init__(
+    self,
+    blur_limit: tuple[int, int] | int = (3, 7),
+    allow_shifted: bool = True,
+    angle_range: tuple[float, float] = (0, 360),
+    direction_range: tuple[float, float] = (-1.0, 1.0),
+    p: float = 0.5,
+)
+```
+
+Docstring, verbatim fragments: `angle_range` — "Controls the rotation of the
+motion blur line" (0° horizontal, 90° vertical). `direction_range` —
+"Controls how the blur extends from the center": 1.0 = "Blur extends only
+forward (→)", 0.0 = "Blur extends equally in both directions (←→)".
+
+**URL:**
+https://github.com/albumentations-team/albumentations/blob/main/albumentations/augmentations/blur/transforms.py
+(`albumentations.ai` itself is not reachable from this sandbox's network
+allowlist; verified via `raw.githubusercontent.com` instead).
+
+**Licence, verbatim (from `LICENSE` at the repo root, fetched directly):**
+
+> MIT License
+>
+> Copyright (c) 2017 Vladimir Iglovikov, Alexander Buslaev, Alexander Parinov,
+> ...
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to
+> deal in the Software without restriction, including without limitation the
+> rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+> sell copies of the Software...
+
+MIT — commercial use plainly permitted. (The library is already an implicit
+dependency of the planned pipeline, so adopting it isn't the news here; the
+parameter defaults are.)
+
+**Which failure mode: motion blur.**
+
+**Why it helps (or doesn't, without tuning) this model specifically:**
+
+1. The defaults are wrong for this use case. `angle_range=(0, 360)` and
+   `direction_range=(-1.0, 1.0)` give a uniformly-random blur angle and a
+   *symmetric* (bidirectional) streak by default. A real clubhead's blur is
+   neither: within one frame's exposure the head moves one way along a
+   fairly consistent local arc, so realistic streaks need `direction_range`
+   near 1.0 (one-directional) and `angle_range` narrowed per-clip to the
+   swing's local path angle, not left at the full 360° default. Training
+   with the defaults teaches a generic "blurry blob" prior rather than the
+   actual shape distribution of a swinging-club streak.
+2. More fundamentally: `MotionBlur`, like all of Albumentations' kernel-based
+   blur transforms, convolves the **whole image** with one kernel — it blurs
+   clubhead, body, and background uniformly. Real swing blur is *local*: the
+   fast clubhead smears while the comparatively slow body/background stay
+   sharp. A model trained mostly on globally-blurred synthetic frames learns
+   "find a blur streak in an otherwise-blurred frame," which does not
+   transfer to the real target condition — "find a locally-blurred streak in
+   an otherwise-sharp frame." Bolting on `A.MotionBlur()` as-is and calling
+   the blur gap "addressed" would give a false sense of progress.
+3. Actionable fix once the data engine reaches augmentation config (spec §7,
+   `hyp.yaml`): apply motion blur as a **localized** op — blur only inside a
+   dilated ground-truth box (crop/blur/paste, or a custom bbox-aware compose)
+   rather than a whole-image `A.MotionBlur()` call — with `direction_range`
+   near 1.0 and a narrow, swing-appropriate `angle_range` instead of the
+   defaults. This is a small code change relative to using the transform
+   out-of-the-box, and targets the "missed frames" symptom named in spec §1
+   directly.
+
+**Effort vs payoff:** Low effort to verify (one source read) and low effort
+to implement (a local-blur wrapper is roughly an hour of code) — but the
+payoff only materializes once there's real or honestly-synthesized blur
+motion to train on, which this repo doesn't have in quantity yet (see the
+checkout note at the top of this log). So: cheap and correct to build
+*correctly* when the augmentation step is actually written, but on its own
+it does not solve "training set is short of genuinely blurred clubheads" —
+it only prevents a lazy whole-image-blur implementation from wasting the
+attempt. Sourcing real blurred footage (indoor/simulator-bay/low-light
+clips) remains a separate, open area for a future run.
