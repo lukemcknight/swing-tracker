@@ -267,3 +267,82 @@ the dominant driver of the "blur is underrepresented" finding. The
 multi-frame HRNet/MIMO architecture is a much bigger lift and shouldn't be
 undertaken on the strength of this one paper alone — noted as a lead, not a
 recommendation to act on now.
+
+---
+
+## 2026-12-08 — GolfPose dataset: real golfer+club keypoints with an explicit commercial-training licence
+
+**What it is:** The dataset and code behind *GolfPose* (ICPR 2024, companion
+paper at RRPR 2024), which fine-tunes HRNet / ViTPose / DEKR / MixSTE for
+joint 2D/3D pose estimation of **golfer (17 keypoints) and club (5
+keypoints)** from real swing video, with ground truth obtained by projecting
+motion-capture-derived 3D keypoints into the RGB frames. Reported mAP
+0.918–0.956 once club keypoints are added to the pose model.
+
+- Paper: https://minghanlee.github.io/papers/ICPR_2024_GolfPose.pdf
+- Code: https://github.com/MingHanLee/GolfPose — **confirmed live today**
+  (fetched directly): evaluation scripts, configs, and pretrained
+  detector/2D/3D checkpoints hosted on gofile.me.
+- Dataset: gated, not a direct download. The README (fetched verbatim via
+  `raw.githubusercontent.com`) says: "Download the dataset from this
+  [link](http://gofile.me/4RvCV/LoqF43SeV)" and "Please email
+  mhlee.cs09@nycu.edu.tw to authorize the dataset download." **Not
+  independently confirmed that the authors actually grant access or that
+  the gofile link currently resolves** — only that the repo states this
+  process and that the repo itself is live.
+
+**Licence — verified, and unusually favorable for this project:** the repo
+ships a custom EULA (`LICENSE` file, fetched directly; summarized here, not
+reproduced verbatim — the fetch tool declined to return the full text
+verbatim, only a paraphrase, so treat the quotes below as close paraphrase,
+not a literal quote, and re-read the actual file before relying on it):
+- Explicitly **permits** "internal research, evaluation, and training
+  machine learning models" and "integrating models trained on the Dataset
+  into commercial products or services."
+- **Prohibits** redistributing/sharing the raw dataset (images, videos,
+  annotations) with third parties, selling it, using it for identity/facial
+  recognition, or implying author/university endorsement.
+- Requires attribution (cite the paper) in commercial product documentation.
+- Terminates automatically on violation (must delete raw data copies).
+
+This is a real, stated **commercial-model-training grant** — rarer than it
+sounds; every other dataset logged so far this week (BlurBall, and the
+generic Roboflow sets this project already draws from) had either no stated
+licence or an unclear one. That alone makes it worth a second look even
+though the gate (email the author) means it isn't an instant download.
+
+**Which failure mode:** Neither directly — this is not motion-blur or
+camouflage data per se, it's keypoint/pose data. Logged under the "golf-
+specific pose or club tracking" research category. It's relevant to both
+failure modes only *indirectly*: a club-keypoint signal conditioned on
+golfer body pose gives the model a second, appearance-independent cue for
+where the club is (useful exactly when the clubhead itself is camouflaged
+against clothing/foliage and has no usable appearance signal), and a
+keypoint/center target is inherently more blur-tolerant than a tight
+bounding box (same underlying idea as the BlurBall entry above, but from a
+golf-native dataset instead of table tennis).
+
+**Why it helps this model specifically, and why it might not:** it is
+golf-specific real swing footage with real club location ground truth — a
+closer domain match than TrackNet (badminton) or BlurBall (table tennis),
+and the licence genuinely allows commercial use. But: (1) it's shot
+conditions are **unverified** — nothing found here confirms whether the
+underlying footage includes the indoor/low-light/simulator-bay diversity
+that's the actual open gap for this project; it could be just as
+well-lit/outdoor as the existing 3-clip test set, in which case it doesn't
+close the blur gap either. (2) It's natively keypoint-annotated via mocap
+projection, not bbox-annotated for a detector — converting 5 club keypoints
+into a clubhead bounding box is lossy (keypoints don't directly give head
+extent/toe-heel-sole-crown the way this project's labeling spec wants) and
+would need real engineering to adapt. (3) Access requires author approval by
+email, so there's lead time and no guarantee before any of this can be
+acted on.
+
+**Effort vs payoff:** Medium-low effort to find out if it's actually useful
+— email the author, ask directly whether the source footage includes
+low-light/indoor conditions, and request a small sample before committing to
+anything. Converting it into usable training data (if it even contains the
+missing lighting conditions) is a separate, larger effort. The licence is
+the standout fact here; the data's actual relevance to this project's
+specific gap (blur/lighting diversity) is unverified and should be the first
+question asked of the authors, not assumed.
