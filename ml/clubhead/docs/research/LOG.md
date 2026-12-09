@@ -434,3 +434,83 @@ be fetched and verified, and per the task rules it is **not logged as a
 finding** (unverified). This should be checked manually by someone with
 unrestricted network access — it's a plausible lead, just not one this run
 could confirm.
+
+---
+
+## 2026-12-09 — Sayed & Brostow (CVPR 2021): label-generation, not deblurring or architecture, was their biggest lever on blur
+
+**What it is:** Mohamed Sayed and Gabriel Brostow (UCL), *"Improved Handling
+of Motion Blur in Online Object Detection,"* CVPR 2021. Studies egomotion-
+induced blur (car-/handheld-camera blur, not object-motion blur, but the
+same underlying sharp-vs-blurred detection gap) and tests five classes of
+remedy: multi-scale texture handling, out-of-distribution testing, **custom
+label generation to resolve spatial ambiguity in blurred boxes**,
+conditioning the detector on bespoke blur-type categories, and deblurring as
+preprocessing.
+
+**URL:** https://arxiv.org/abs/2011.14448 (CVPR 2021, pp. 1706–1716, DOI
+10.1109/CVPR46437.2021.00175; project page
+https://visual.cs.ucl.ac.uk/pubs/handlingMotionBlur/).
+
+**Verification caveat (read before trusting this entry):** `arxiv.org`,
+`openaccess.thecvf.com`, `ar5iv.labs.arxiv.org`, `semanticscholar.org`, and
+`visual.cs.ucl.ac.uk` are all outside this sandbox's network allowlist —
+every direct fetch attempt failed (`curl: CONNECT tunnel failed` /
+`ENOTFOUND`), same restriction earlier entries in this log already hit for
+arXiv pages. The only tool that could reach this content was the built-in
+web-search tool, which appears to fetch and summarize server-side, outside
+this sandbox's network. Two independent search passes corroborated the same
+claim — "custom label generation... gave the largest improvement," ahead of
+deblurring and blur-type conditioning — but **I did not read the full PDF
+myself**, only search-tool summaries of it. I could not find a public code
+release (checked arXiv's own code/media links and searched for a GitHub
+repo; nothing turned up), so there's no artifact to fetch and double-check
+the method against either. Treat the headline claim as corroborated-but-
+secondhand, not independently verified from source.
+
+**Licence:** N/A — this is a finding about a paper's method/result, not
+code or data. There's no code release to license-check, and no dataset
+redistribution question (it reuses existing egomotion-blur benchmarks, not
+a new footage release). Nothing here to mark unusable or usable
+commercially; it's an idea to (re)implement ourselves if it's judged worth
+it, not something to download.
+
+**Which failure mode: motion blur, directly.**
+
+**Why it matters for this model specifically:** this is a second,
+independent external signal — on top of this project's *own* measured data
+— pointing at labeling/box-geometry as the place to look, not (only) data
+volume or architecture. `docs/labeling-spec.md` tells annotators to box the
+full blur streak, but the measured elongation distribution (median 1.60,
+p90 3.01) shows that in practice most labelled clubheads come out near-
+square — i.e. there's already a concrete, measured gap between the stated
+labeling rule and what boxes actually look like. Sayed & Brostow's result
+says that *fixing exactly this kind of problem* — spatial ambiguity in how
+a blurred object's box gets drawn — outperformed deblurring the image or
+conditioning the model on blur type, in their setting. That reframes the
+"training set is short of genuinely blurred clubheads" finding: it may not
+be purely a volume problem solvable by sourcing more blurred footage (the
+PiTrac and GolfPose entries above). It may also be that drawing a
+blur-streak box by eye is inherently inconsistent, and a more systematic
+way of generating the label — e.g. deriving the box extent from an
+estimated per-frame motion vector/kernel from adjacent frames, rather than
+annotator eyeballing — would measurably help on its own, independent of
+sourcing new footage. This is a complementary angle to the BlurBall entry
+above (center + length/orientation instead of a single streak bbox) rather
+than a duplicate: BlurBall is a specific alternative label *format*; this
+paper is independent evidence that label-generation method, in general, is
+where the leverage is for this failure mode.
+
+**Effort vs payoff:** Medium-high effort, no shortcut — no code to adapt,
+so acting on this means designing and testing our own blur-aware labeling
+procedure (e.g. estimate clubhead velocity from adjacent frames, derive box
+extent from it) against a subset of already-labeled frames, before
+deciding whether to relabel anything at scale. Payoff is plausibly real
+because it targets an already-measured, concrete weakness in this
+project's own label geometry rather than a hypothetical one, and two
+unrelated sources (this paper, the BlurBall paper) now independently point
+at "fix how blur boxes are generated" as higher-leverage than "find more
+blurred footage" alone. But it's a labeling-methodology experiment, not a
+drop-in fix — don't treat this as validated until the full paper (needs
+network access this session didn't have) and a small internal test confirm
+it transfers from egomotion blur to object-motion blur.
