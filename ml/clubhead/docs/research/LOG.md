@@ -346,3 +346,91 @@ missing lighting conditions) is a separate, larger effort. The licence is
 the standout fact here; the data's actual relevance to this project's
 specific gap (blur/lighting diversity) is unverified and should be the first
 question asked of the authors, not assumed.
+
+---
+
+## 2026-12-09 — PiTrac's indoor/garage ball-detection models exist but are licensed to explicitly block commercial training — logged as a verified dead end, not a lead
+
+**What it is:** Searched this run's priority category — golf footage/data from
+indoor, low-light, simulator-bay conditions, which the brief flags as the
+biggest unverified gap (indoor performance has never been measured). The
+single closest real-world match found is **PiTrac**, an open-source DIY golf
+launch monitor (Raspberry Pi + camera) built specifically to run in home
+simulator bays/garages — i.e. exactly the lighting regime this project is
+missing. It ships trained ball-detection models for that environment.
+
+**URL:** https://github.com/PiTracLM/PiTrac (repo + README fetched directly;
+confirmed live today). License file fetched directly via
+`raw.githubusercontent.com/PiTracLM/PiTrac/main/LICENSE.MODEL.md`.
+
+**Licence, verbatim (key clauses, from the actual file, not a paraphrase):**
+
+> # PiTrac Proprietary Model License Agreement
+> Version 1.1, August 2026
+>
+> "Model Materials" means all trained machine-learning model weights,
+> parameters, serialized model files, model graph definitions, training
+> checkpoints... For the avoidance of doubt, Model Materials include all
+> YOLO-based object detection weights, all ncnn model files... all ball
+> detection and spin prediction models...
+>
+> "Training Materials" means the datasets, images, video, annotations,
+> labels, dataset configurations... created or assembled by PiTracLM and used
+> to produce the Model Materials... Except where this Agreement provides
+> otherwise, every reference to the Model Materials in Sections 3, 3A, 4, 5,
+> 9, and 11 includes the Training Materials.
+>
+> ## 2. Grant of Rights
+> ...a limited, non-exclusive, non-transferable... license to possess and
+> execute the Model Materials solely for Authorized Use.
+> Authorized Use expressly includes personal, non-commercial use...
+>
+> ## 3. Restrictions
+> ...you shall NOT... b. Commercially use the Model Materials. Use,
+> incorporate, execute, deploy, supply, or otherwise exploit the Model
+> Materials in connection with a Commercial Offering.
+
+This is a bespoke, deliberately anti-circumvention licence (it separately
+and explicitly pulls the *Training Materials* — the images/video/annotations
+behind the models, if ever published — under the same non-commercial
+restriction as the model weights themselves, not just the weights).
+**Commercial use is explicitly prohibited**, with no ambiguity. Note the
+PiTrac *software/hardware designs* are GPL-2.0 (permissive, separate from
+this), but the trained models and any training data behind them are not.
+
+**Which failure mode: motion blur** (primarily) — this is the camera/lighting
+regime (indoor garage/simulator bay) where real blur is expected per the
+brief's caveat, for a fast small sports object, which is the closest
+real-world analogue found to "clubhead in a simulator bay." Not camouflage —
+PiTrac targets ball detection against a simulator screen/mat, not a
+camouflage-against-clothing/foliage scenario.
+
+**Why it matters for this model specifically, and why it's a dead end, not a
+lead:** PiTrac is the most topically precise thing found this run — same
+general hardware class (phone/Pi camera, indoor, low-cost), same underlying
+problem (small, fast sports object, home-simulator lighting), confirmed
+YOLO-family architecture per the licence's own text. If it were openly
+licensed it would be the best lead so far for closing the indoor/blur gap.
+It isn't: both the trained weights *and* (if ever exposed) the training
+imagery are locked to personal non-commercial use, and the licence is
+written specifically to foreclose exactly the move this project would want
+to make (fine-tuning on it, or pulling its training images into a commercial
+training set). No separate dataset or training images are published in the
+repo or README independent of the license-covered Model Materials, so there
+is nothing extractable here even informally. This is worth recording so a
+future run doesn't re-find PiTrac, assume it's useful because it looks like
+a perfect domain match, and waste time before hitting the same licence wall.
+
+**Effort vs payoff:** Low effort (one repo + one license file, directly
+verified), zero payoff as training material — correctly logged as a
+negative result. The actual indoor/low-light/simulator-bay golf dataset gap
+named in the brief as the top-priority open question **remains unfilled**
+after this run; no commercially-usable candidate was found or verified for
+that category today. Roboflow Universe — where a plausibly relevant
+candidate (`cable-hes41/golf_lowlight`, name suggests low-light golf footage)
+appeared in search results — could not be checked: `universe.roboflow.com`
+is outside this sandbox's allowed network domains, so its license could not
+be fetched and verified, and per the task rules it is **not logged as a
+finding** (unverified). This should be checked manually by someone with
+unrestricted network access — it's a plausible lead, just not one this run
+could confirm.
