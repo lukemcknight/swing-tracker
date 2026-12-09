@@ -603,3 +603,103 @@ single clubhead in a live video stream). Recommended purely as a quick
 same-day check to confirm or rule out a confound in the existing camouflage
 evidence before investing further in appearance-independent architecture
 changes — not as something to put on a roadmap.
+
+---
+
+## 2026-12-09 — Bright, Chen & Zelek (ACM MMSports 2023): flow-localized synthetic blur beat global blur augmentation for a near-identical problem (fast-limb blur in broadcast sport), with a concrete, portable recipe
+
+**What it is:** "Mitigating Motion Blur for Robust 3D Baseball Player Pose
+Modeling for Pitch Analysis," Jerrin Bright, Yuhao Chen, John Zelek
+(University of Waterloo), ACM MMSports 2023 (6th International Workshop on
+Multimedia Content Analysis in Sports). Problem framing: 30fps broadcast
+baseball footage produces partial, localized motion blur on a fast-moving
+limb (the pitching arm) during the delivery, which degrades existing pose
+keypoint models trained mostly on sharp frames — the same "fast-moving part
+of the frame blurs, sourcing representative blurred training examples is
+itself the bottleneck" problem this project has with the clubhead, one
+domain over (limb instead of club).
+
+**URL:** https://arxiv.org/abs/2309.01010 (also
+https://jerrinbright.github.io/uploads/pub/ACM%20MMSports23.pdf — slides —
+and https://jerrinbright.github.io/uploads/pub/paper25_poster.pdf — poster;
+extended in the author's 2024 Waterloo MASc thesis, "Robust 3D Human
+Modeling for Baseball Sports Analytics," UWSpace).
+
+**Verification caveat (same restriction as the Sayed & Brostow entry above):**
+`arxiv.org`, `jerrinbright.github.io`, `uwspace.uwaterloo.ca`, and
+`api.emergentmind.com` are all outside this sandbox's network allowlist —
+every direct fetch attempt failed (`ENOTFOUND`). Only the built-in web-search
+tool (server-side fetch, outside this sandbox) could reach the content. Two
+independent search passes corroborated the same method description and
+cited broadly consistent (though not identically phrased — see below)
+improvement numbers, and the paper's existence, authors, and venue are
+corroborated across four independent pages (arXiv, the authors' own slides
+and poster, Papers with Code). No GitHub/code repository was found in
+either search pass, and none is linked from the authors' own project
+pages — treat this as a method to reimplement, not an artifact to pull in,
+same epistemic status as Sayed & Brostow. **Minor inconsistency to flag:**
+one search summary reported "an average improvement of 29.2%" across pose
+estimators; a second, independently-run search summary reported "54.2%
+loss reduction (2D) / 36.2% (3D)" from the abstract directly. These may be
+the same result stated two different ways (an averaged headline number vs.
+the two underlying per-task numbers it was averaged from) rather than a
+contradiction, but neither summary was checked against the actual
+abstract text by this run — read the real abstract before quoting a
+specific percentage anywhere.
+
+**Licence:** N/A — a method/result finding, not code or data (same as the
+Sayed & Brostow entry). Nothing to mark usable or unusable commercially;
+there is no artifact here to license.
+
+**Which failure mode: motion blur, directly** — and it is a direct, concrete
+answer to the open question the Albumentations entry (2026-12-08) left
+unresolved. That entry flagged that whole-image kernel blur (Albumentations'
+default `MotionBlur`) teaches "find a blur streak in an otherwise-blurred
+frame," not the real target condition of "find a locally-blurred streak in
+an otherwise-sharp frame," and proposed — as an untested idea of our own —
+a localized crop/blur/paste wrapper as the fix. This paper is independent,
+published evidence that the *localized* approach (flow-estimated blur,
+applied only to the regions that are actually moving) measurably outperforms
+naive/global blur on a near-identical fast-limb-blur problem one sport over.
+It turns that earlier entry's speculative fix into a validated direction,
+with an actual recipe: estimate motion flow between consecutive frames,
+split each frame into patches, select the patches with the largest flow
+magnitude, apply an oriented blur filter only to those patches. (The flow
+estimator was reportedly chosen specifically for robustness to occlusion —
+relevant here too, since a swinging club is frequently self-occluded by the
+golfer's body and clothing, tying back to the camouflage finding as well as
+blur.)
+
+**Why it helps this model specifically:** this project already labels the
+full blur streak per the labeling spec, but (per the task brief) the
+measured box-elongation distribution shows that convention isn't producing
+much genuinely elongated/blurred training signal in practice (median 1.60,
+p90 3.01) — i.e. the training set is short on real blur examples. Rather
+than waiting on sourcing genuinely blurred footage (the still-unfilled
+indoor/low-light gap from the PiTrac entry), this method offers a way to
+manufacture correctly-localized synthetic blur from the *existing*,
+mostly-sharp labeled clubhead frames: compute optical flow for the clubhead
+region specifically (its motion is large and fairly well-defined relative to
+the rest of the frame, which is comparatively static), then apply an
+oriented blur kernel only inside/around the labeled box, matched to the
+locally estimated motion direction and magnitude — directly replacing the
+cruder "blur the whole frame" or "blur the box crop independently of motion
+direction" approaches previously considered. This is a strictly better
+version of the fix already proposed in the Albumentations entry, now backed
+by a published result rather than a guess, and it is buildable entirely from
+data already on hand (no new footage required).
+
+**Effort vs payoff:** Medium effort (no code to adapt — implementing
+flow-estimation-plus-patch-selection-plus-oriented-blur from the method
+description is a real coding task, more than the Albumentations wrapper
+alone, though most of the pieces — an optical flow method, a directional
+blur kernel — are standard library functions, not research-grade
+engineering), plausibly meaningful payoff specifically because it is
+*independently validated* on a structurally similar problem (fast, blurring
+body part in broadcast sport video) rather than a one-off intuition. It does
+not remove the need for real blurred footage from new shooting conditions
+(indoor/simulator/low-light) — it only makes better synthetic use of the
+sharp frames already labeled — so it should be scoped as a near-term,
+build-from-existing-data experiment (train/eval A-B on the existing test
+set) run in parallel with, not instead of, the still-open search for real
+low-light/indoor footage.
