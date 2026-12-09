@@ -514,3 +514,92 @@ blurred footage" alone. But it's a labeling-methodology experiment, not a
 drop-in fix — don't treat this as validated until the full paper (needs
 network access this session didn't have) and a small internal test confirm
 it transfers from egomotion blur to object-motion blur.
+
+---
+
+## 2026-12-09 — SAHI (sliced inference): useful as a cheap diagnostic to
+rule out "object too small" as a confound in the camouflage finding, not as
+a production fix
+
+**What it is:** SAHI (Slicing Aided Hyper Inference), `obss/sahi` — a small,
+framework-agnostic Python library that runs an existing detector (no
+retraining) on overlapping tiles of a high-resolution image instead of the
+whole downscaled frame, then merges the per-tile detections back into
+full-image coordinates (NMS/NMM/GREEDYNMM/LSNMS merge strategies). The pitch
+is literally "find the small objects your detector misses" — a detector
+trained at ~640px input shrinks a small object to a handful of pixels when
+the whole frame is downscaled to that size; tiling keeps each slice near
+native resolution so the object keeps more of its pixels.
+
+**URL:** https://github.com/obss/sahi — confirmed live today, fetched
+`README.md` and `LICENSE` directly from `raw.githubusercontent.com` (not a
+search summary). The README lists `ultralytics` as a first-class
+`model_type`, with YOLO11 explicitly named ("YOLO26 / YOLO11" under the
+Ultralytics integration) and an install pin of `ultralytics>=8.3.161` — i.e.
+it is actively maintained against the exact model family (YOLO11n) the
+brief says this project uses, not an abandoned project that predates it.
+
+**Licence, verbatim (fetched directly from the repo's `LICENSE` file):**
+
+> MIT License
+>
+> Copyright (c) 2020 obss
+>
+> Permission is hereby granted, free of charge, to any person obtaining a
+> copy of this software and associated documentation files (the
+> "Software"), to deal in the Software without restriction, including
+> without limitation the rights to use, copy, modify, merge, publish,
+> distribute, sublicense, and/or sell copies of the Software...
+
+MIT — commercial use plainly permitted. **Caveat, not about SAHI itself:**
+SAHI's own `ultralytics` integration pulls in the `ultralytics` pip package,
+whose YOLO code/weights are licensed AGPL-3.0 (commercial use requires
+Ultralytics' separate paid Enterprise licence unless the project is already
+open-sourced under AGPL-compatible terms). That licensing question is
+already live for this project the moment it trains YOLO11n at all — it is
+not new or specific to SAHI — but it's worth flagging here since this is
+the first research-log entry to touch the Ultralytics dependency directly;
+it should be checked once, separately from this entry, before YOLO11n goes
+to production.
+
+**Which failure mode: neither, directly — this is the honest finding.**
+SAHI increases the *pixel budget* a small object gets at inference time. It
+does not manufacture contrast where there is none (a genuinely dark
+clubhead against dark clothing has the same low contrast whether it's 8px
+or 80px across) and it does nothing for intra-frame blur geometry — tiling
+doesn't change how a streak was exposed. So it is not a fix for either
+failure mode as the brief defines them.
+
+**Why it's still worth logging — as a diagnostic, not a model change:** the
+brief's camouflage evidence is "zero candidate detections even at
+confidence 0.05" on visually sharp frames, attributed to appearance
+(dark-on-dark). But zero detections at any confidence is also exactly what
+a *too-small-for-the-input-resolution* object produces, and that confound
+has not been ruled out — nothing in the brief or the committed baseline
+(`eval/baseline/createml-v6.md`) states the frame resolution the model
+actually sees relative to clubhead pixel size in the failing frames. SAHI
+is a same-day, no-retraining way to test this directly: re-run the existing
+model with `sahi predict` (tiled) over the specific failing frames from the
+3-clip test set and see whether any of the "zero detections" frames start
+producing detections once the clubhead gets more native pixels. If some
+do, that fraction of "camouflage" failures is actually a resolution problem
+with a much cheaper fix (bigger input size, or a one-time offline tiled
+re-check during eval) than anything camouflage-specific. If none do, that
+*strengthens* the camouflage read genuinely — true zero-appearance-signal
+failures should be resolution-invariant — and rules out a confound before
+more effort goes into appearance-independent (motion/temporal) fixes like
+the TrackNetV3 entry above.
+
+**Effort vs payoff:** Low effort (`pip install sahi`, point it at the
+existing exported model and the known-failing frames, a few hours at most —
+no training, no new data) for a result that is purely diagnostic, not a
+shippable fix. It cannot be deployed as-is for the real product: tiled
+inference means running the detector N times per frame instead of once,
+which is a bad fit for real-time on-device CoreML inference on phone video
+regardless of its accuracy gains on static high-res imagery (its benchmark
+gains, e.g. on VisDrone/xView-style aerial imagery, come from a very
+different use case — large static images with many small objects, not a
+single clubhead in a live video stream). Recommended purely as a quick
+same-day check to confirm or rule out a confound in the existing camouflage
+evidence before investing further in appearance-independent architecture
+changes — not as something to put on a roadmap.
