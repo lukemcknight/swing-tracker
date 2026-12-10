@@ -886,3 +886,85 @@ spike to turn into anything concrete. The repo's actual maintenance
 freshness is unconfirmed (no visible commit dates), so treat "actively
 maintained" as unverified, unlike the other code-citing entries in this log
 that could confirm a recent date.
+
+---
+
+## 2026-12-10 (third entry) — Albumentations' `OverlayElements` transform does bbox-only copy-paste compositing today; Ultralytics' own native `copy_paste` cannot, for this project's label format
+
+**What it is:** A concrete, already-available implementation gap check for
+"copy-paste" style synthesis (paste a real labelled object crop onto a new
+background to manufacture more training diversity without new footage) —
+prompted by checking whether this project could use it at all, given its
+labels are plain horizontal bounding boxes (`labeling-spec.md`: "one box per
+frame," no polygon/mask). Two things were checked directly against source,
+not docs or search summaries:
+
+1. **Ultralytics' own native `copy_paste` hyperparameter is a dead end for
+   this label format.** Fetched `ultralytics/cfg/default.yaml` directly
+   (`raw.githubusercontent.com/ultralytics/ultralytics/main/ultralytics/cfg/default.yaml`):
+   > `copy_paste: 0.0 # (float) copy-paste fraction of eligible objects (needs polygon labels)`
+   > `copy_paste_mode: flip # (str) copy-paste strategy for polygon labels: flip or mixup`
+
+   Off by default (`0.0`), and the inline comment states plainly it **needs
+   polygon labels** — this project's labels are boxes, not polygons, so this
+   existing, zero-code-change knob in the training library this project
+   already depends on (per the 2026-12-08/09 Albumentations and SAHI
+   entries) is not usable without first producing segmentation masks for
+   every clubhead, which is a labeling-format change, not a config flip.
+
+2. **Albumentations (already MIT-licensed per the 2026-12-08 entry in this
+   log — not re-quoted here) has a transform that *does* work from boxes
+   alone.** Fetched
+   `raw.githubusercontent.com/albumentations-team/albumentations/main/albumentations/augmentations/mixing/transforms.py`
+   directly. The current class is `OverlayElements` (`metadata_key:
+   str = "overlay_metadata"`, `p: float = 0.5`): it overlays a supplied
+   `image` onto the input at a given `bbox`, and **if no `mask` is supplied
+   it falls back to treating the full rectangle as the pasted region** — i.e.
+   it works from a horizontal bounding box alone, no polygon/segmentation
+   mask required. **Naming discrepancy, flagged honestly:** an earlier
+   web-search pass (not a source fetch) surfaced a seemingly different/older
+   class name, `CopyAndPaste`, with an `hbb`-labeled bbox mode and a
+   `copy_paste_metadata` key, from `albumentations.ai`'s own docs site —
+   which this sandbox cannot reach to reconcile (same `albumentations.ai`
+   network block noted in the 2026-12-08 entry). Treat `OverlayElements` as
+   the verified-today class name on the `main` branch; `CopyAndPaste` may be
+   a renamed/older/docs-site-only alias — re-check the installed package
+   version's actual class name before writing code against either.
+
+**Which failure mode: both, with camouflage as the primary fit.**
+
+**Why it helps this model specifically:** For **camouflage** — this is a
+direct, bbox-compatible way to manufacture more low-contrast training
+examples without new footage: crop real labelled clubhead patches from
+existing frames and composite them (via `OverlayElements`, or an equivalent
+manual paste) onto chosen negative frames with dark clothing/dense-foliage
+backgrounds, deliberately targeting the exact appearance condition the
+brief's camouflage evidence describes (dark head against dark clothing/
+foliage, zero detections at confidence 0.05). This increases background
+diversity around the object cheaply, which is a different lever than
+anything already in this log — the camouflage-side entries so far
+(ZoomNeXt, TrackNetV3, SAHI) are all architecture/diagnostic ideas, not a
+way to make more camouflage-like *training* examples from data already on
+hand. For **motion blur** — this gives a concrete, already-implemented
+compositing primitive for the *second half* of the idea the Bright et al.
+(MMSports 2023) entry already endorsed but flagged as real engineering with
+no code to adapt ("implementing flow-estimation-plus-patch-selection-plus-
+oriented-blur... more than the Albumentations wrapper alone"): pre-blur a
+cropped clubhead patch with a directional kernel, then use `OverlayElements`
+to paste that already-blurred patch onto an otherwise-sharp background —
+answering the compositing half of that recipe with a verified existing
+primitive, while the flow-estimation/direction-matching half is still
+unbuilt.
+
+**Effort vs payoff:** Low-medium effort — `OverlayElements` is a real,
+fetchable, present-on-`main` transform, not a paper to reimplement from
+scratch, so the remaining work is a data pipeline (extract clubhead crops +
+background frames, choose pairings, wire up the `overlay_metadata`) rather
+than new augmentation code. Payoff is plausible but unproven here: this is a
+compositing *mechanism*, not evidence that camouflage-composited training
+examples actually improve camouflage recall — that would need an A/B
+eval against the existing failing frames before trusting it, the same
+caveat this log has applied to every other untested augmentation idea so
+far. It does not touch the still-open, higher-priority indoor/low-light
+measurement gap (SwingTrace entry, this run) — it is a cheap, parallel
+experiment, not a substitute for it.
