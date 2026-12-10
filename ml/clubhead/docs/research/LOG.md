@@ -703,3 +703,97 @@ sharp frames already labeled — so it should be scoped as a near-term,
 build-from-existing-data experiment (train/eval A-B on the existing test
 set) run in parallel with, not instead of, the still-open search for real
 low-light/indoor footage.
+
+---
+
+## 2026-12-10 — SwingTrace (`nishsm/golf-club-tracking`): an independent YOLO club-head tracker that measured indoor detection and found the same blur-driven drop this project has never tested for
+
+**What it is:** SwingTrace, an open-source "golf swing tracer" that fine-tunes
+YOLO11m (same Ultralytics YOLO11 family as this project's YOLO11n, one size
+up) to detect club shaft, club head, and hands from ordinary phone video, then
+reconstructs the club-head path. The README publishes a per-video evaluation
+table across different shooting conditions — indoor studio (face-on),
+simulator bay, outdoor backlit, and four driving-range clips — which is, as
+far as this log has found across every run so far, the only concrete,
+published head-detection numbers for indoor/simulator-bay golf footage that
+exist anywhere, commercial or research.
+
+**URL:** https://github.com/nishsm/golf-club-tracking (repo is live, fetched
+`README.md` and `pyproject.toml` directly via `raw.githubusercontent.com` —
+not a search summary — in two separate passes that agree on the same figures
+and fields). Model weights: https://huggingface.co/nishsm/golf-club-detection-swingtrace
+(linked from the README; **not independently fetched** — `huggingface.co` is
+outside this sandbox's allowed network domains, so the model card itself is
+unverified, only its existence as cited from the repo).
+
+**Licence — code (verified directly from `pyproject.toml`, fetched raw):**
+
+> `license = { text = "AGPL-3.0" }`
+
+**AGPL-3.0, following Ultralytics YOLO.** This is the same licensing
+situation already flagged in the 2026-12-09 SAHI entry, now hit a second
+time from a different angle: AGPL-3.0 does **not** forbid commercial use
+outright, but it requires that any service built on this code (or on
+Ultralytics' own YOLO11, which this project already depends on for YOLO11n)
+either release its own source under an AGPL-compatible licence or hold a
+paid Ultralytics Enterprise licence — a closed-source iOS app shipping this
+code as-is would not be compliant under the free licence. **Do not vendor
+SwingTrace's code into the product without resolving that, separately from
+this entry.** The *training dataset* it credits — "golf-club-tracking by
+club-head-tracking on Roboflow Universe" — is stated in the README as
+**CC BY 4.0** (commercial use permitted with attribution), but this is
+second-hand (the README's claim, not the dataset's own licence page) and
+**not independently verified**: `universe.roboflow.com` is outside this
+sandbox's allowed domains, same block hit on 2026-12-09 for a different
+Roboflow set. Treat the dataset licence as plausible, not confirmed.
+
+**Which failure mode: motion blur, directly** — and indirectly bears on the
+open "indoor has never been measured" question from the brief's caveat.
+
+**Why it helps this model specifically:** the brief states, as an explicit
+caveat rather than a settled finding, that this project's only measured
+failure data (the 3-clip camouflage test set) is well-lit, professionally
+shot, fast-shutter footage that structurally cannot surface blur failures,
+and that indoor/simulator-bay/low-light performance "has NEVER been
+measured" here. SwingTrace is a different model (YOLO11m vs. YOLO11n),
+different training data, and a different evaluation set — so its numbers
+are *not* a measurement of this project's model — but it is independent,
+external, same-task evidence that the brief's caveat is a real risk, not a
+hypothetical one:
+
+- Indoor studio (face-on): **48.4%** head-only detection.
+- Simulator bay: **71.4%**.
+- Outdoor, backlit: **77.2%**.
+- Four driving-range clips: 37.8%–89.0% (wide spread even outdoors).
+
+That is a ~29-point drop from the best outdoor clip to the indoor studio
+clip, in a same-family YOLO club-head detector. The README attributes the
+drop explicitly to blur: the head "turns into a blur and normal detectors
+lose it" at the top of the backswing and at impact — the same two swing
+phases this project's own motion-blur concern is about, not a lighting
+artifact per se (the author separately notes a ceiling light gets
+false-positived as a shaft indoors, which is a distinct, lighting-specific
+confound worth remembering when reading the 48.4% figure — some of that
+indoor gap could be confounded by the false-positive issue rather than pure
+missed-detection, though 48.4% is a head-recall number, which the ceiling
+light shouldn't directly inflate or deflate). This is the first evidence
+found in four runs of this research log that indoor conditions plausibly
+produce a large, blur-driven detection drop for this exact task family —
+it does not replace actually measuring this project's own YOLO11n indoors
+(the quarantined `indoor_test` set should still be fixed and re-measured,
+which remains the single highest-value unresolved item this log keeps
+circling), but it raises the odds that doing so is urgent rather than a
+nice-to-have.
+
+**Effort vs payoff:** Low effort to log (one repo, two independently
+agreeing README fetches, one raw `pyproject.toml` fetch) and zero effort to
+act on immediately — this is not a dataset or model to adopt, it's a data
+point. The useful action it motivates is cheap and already identified
+elsewhere in this project (unquarantine/re-shoot an indoor test set and
+measure the real model against it), not something new to build. Payoff is
+indirect: it doesn't fix anything by itself, but it is independent
+corroboration that should raise the priority of indoor measurement over
+further architecture or augmentation work until that measurement exists.
+Do not cite the AGPL code or the unverified-licence Roboflow set as
+something to pull into this project without resolving the licensing
+questions above first.
