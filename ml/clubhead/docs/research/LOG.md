@@ -797,3 +797,92 @@ further architecture or augmentation work until that measurement exists.
 Do not cite the AGPL code or the unverified-licence Roboflow set as
 something to pull into this project without resolving the licensing
 questions above first.
+
+---
+
+## 2026-12-10 (second entry) — ZoomNeXt: a second, independently-sourced architecture for the camouflage problem, MIT-licensed with pretrained weights — but its own benchmark datasets are non-commercial
+
+**What it is:** ZoomNeXt, "A Unified Collaborative Pyramid Network for
+Camouflaged Object Detection" (TPAMI 2024, Youwei Pang et al.). It's a single
+codebase that handles **both** image-only camouflaged object detection (COD)
+and **video** COD with explicit multi-frame input (the video variant,
+`videoPvtV2B5_ZoomNeXt`, is evaluated with "T=5" — a 5-frame temporal
+window). This is a different research lineage than the TrackNetV3 entry
+already in this log (2026-12-08): TrackNet comes from sports-object tracking
+(badminton shuttlecock) and is motivated by tiny+fast+blurred objects;
+ZoomNeXt comes from the dedicated "camouflaged object detection" subfield of
+computer vision, motivated by appearance-based background-blending
+(camouflage as the primary problem, not blur), with a separate temporal
+extension bolted on for the video case. Two unrelated lineages converging on
+the same idea (multi-frame/motion input helps when single-frame appearance
+doesn't) is a bit of corroboration worth having on record, not a duplicate
+of the TrackNet entry.
+
+**URL:**
+- Code: https://github.com/lartpang/ZoomNeXt — fetched directly, confirmed
+  live today. 16 commits on `main`, no dated commits or releases visible in
+  what was fetched, so recency of maintenance is not confirmed either way.
+- Pretrained weights: linked from the README to a Google Drive folder — link
+  present, **not independently downloaded/verified** this run.
+
+**Licence — code, verified by fetching the raw `LICENSE` file directly
+(`raw.githubusercontent.com/lartpang/ZoomNeXt/main/LICENSE`):**
+
+> MIT License
+>
+> Copyright (c) 2022 Pang
+>
+> Permission is hereby granted, free of charge, to any person obtaining a
+> copy of this software and associated documentation files (the
+> "Software"), to deal in the Software without restriction, including
+> without limitation the rights to use, copy, modify, merge, publish,
+> distribute, sublicense, and/or sell copies of the Software...
+
+**MIT — commercial use of the code/architecture is plainly permitted.**
+
+**Licence — the datasets it's trained/benchmarked on (checked separately,
+because the code being MIT does not make the data it was designed around
+usable):** COD10K, CAMO, CHAMELEON, NC4K (image COD) and MoCA-Mask, CAD
+(video COD). Search results consistently describe COD10K as **CC BY-NC-SA**
+("non-commercial purposes only," per the original authors' own stated
+terms, corroborated by two independent third-party re-hosts on Hugging Face
+that both flag it as a non-commercial derivative of the original SINet/
+COD10K release). CAMO/CHAMELEON/MoCA-Mask/NC4K licences were **not**
+individually re-verified this run, but given COD10K comes from the same
+author group (Deng-Ping Fan et al.) and is consistently gated non-commercial
+everywhere it's cited, treat the whole benchmark suite as presumptively
+**non-commercial / research-only** unless proven otherwise per-dataset.
+**Do not use any of these six datasets as training data for this project.**
+
+**Which failure mode: camouflage, directly** — the video variant (motion
+over a 5-frame window) is also a secondary, independent lead on separating
+the camouflage case from the blur case, since appearance-blending and
+motion-blur are different problems that happen to share "the single-frame
+RGB image doesn't give a usable signal" as a symptom.
+
+**Why it helps this model specifically:** the brief's camouflage evidence is
+zero detections at confidence 0.05 on visually sharp, non-blurred frames —
+i.e. the problem is genuinely appearance (dark clubhead vs. dark
+clothing/foliage), not resolution or blur. That is exactly the problem COD
+as a subfield studies, and ZoomNeXt is a second, independently-developed,
+currently-maintained-enough, MIT-licensed, weights-available reference
+implementation for it (on top of TrackNetV3, already logged) — meaning there
+are now two unrelated, inspectable codebases to borrow architectural ideas
+from (pyramid/zoom multi-scale feature fusion for the image case; an
+explicit multi-frame temporal branch for the video case) rather than one.
+It does not, however, hand this project any usable training *data* — its
+whole benchmark suite is gated non-commercial, so the only legitimately
+reusable thing here is the MIT-licensed code/architecture, not a dataset to
+fine-tune on.
+
+**Effort vs payoff:** Low effort to log (one repo, one LICENSE fetch, dataset
+licence corroborated by search but not every dataset individually
+re-checked). Payoff is architectural inspiration only, and uncertain until
+someone actually reads the pyramid/zoom design and judges whether porting
+any of it into a YOLO11n single-frame or small multi-frame variant is
+tractable for on-device CoreML inference — this is a reference to study, not
+a drop-in component, and (like the TrackNetV3 entry) it would need its own
+spike to turn into anything concrete. The repo's actual maintenance
+freshness is unconfirmed (no visible commit dates), so treat "actively
+maintained" as unverified, unlike the other code-citing entries in this log
+that could confirm a recent date.
