@@ -968,3 +968,102 @@ caveat this log has applied to every other untested augmentation idea so
 far. It does not touch the still-open, higher-priority indoor/low-light
 measurement gap (SwingTrace entry, this run) — it is a cheap, parallel
 experiment, not a substitute for it.
+
+---
+
+## 2026-12-10 (fourth entry) — RT-Focuser: a real-time, MIT-licensed, mobile-targeted deblur-as-preprocessing model — but its CoreML path and its weights live in two different, incomplete repos, and generic blur removal isn't shown to help detection
+
+**What it is:** *RT-Focuser: A Real-Time Lightweight Model for Edge-side
+Image Deblurring* (ICTA 2025; arXiv:2512.21975). A lightweight U-shaped
+single-image motion-deblurring network (Lightweight Deblurring block +
+Multi-Level Integrated Aggregation + Cross-source Fusion decoder refinement;
+5.85M params, 15.76 GMACs) explicitly aimed at edge/mobile deployment
+rather than server-side restoration. This is the first entry in this log
+that reports a number for the project's actual deployment target (CoreML on
+an iPhone) rather than an architecture with no mobile numbers at all.
+
+**URLs (both fetched directly today):**
+- Code (v1, has weights): https://github.com/ReaganWu/RT-Focuser — 29
+  stars. README fetched via `raw.githubusercontent.com/ReaganWu/RT-Focuser/main/README.md`.
+- Code (v2, has CoreML export script, no weights):
+  https://github.com/ReaganWu/RT-Focuser-v2 — 1 star, clearly less mature.
+- Paper: https://arxiv.org/abs/2512.21975 (not independently fetchable —
+  `arxiv.org` is outside this sandbox's allowlist, same restriction every
+  earlier arXiv-citing entry in this log has hit; benchmark numbers below
+  come from the GitHub README, fetched directly, not the paper PDF).
+
+**Licence — v1 repo, verified by fetching the raw `LICENSE` file directly**
+(`raw.githubusercontent.com/ReaganWu/RT-Focuser/main/LICENSE`):
+
+> MIT License
+>
+> Permission is hereby granted, free of charge, to any person obtaining a
+> copy of this software and associated documentation files (the
+> "Software"), to deal in the Software without restriction, including
+> without limitation the rights to use, copy, modify, merge, publish,
+> distribute, sublicense, and/or sell copies of the Software...
+
+**MIT — commercial use of the code and the in-repo pretrained weights is
+permitted.** v2 is also stated MIT. The training data (GoPro_Large, Nah et
+al. CVPR 2017) is **CC BY 4.0** per the dataset author's own page
+(seungjunnah.github.io/Datasets/gopro) — permits commercial use with
+attribution, relevant only if someone wants to retrain/fine-tune, not for
+using the pretrained weights as-is.
+
+**Important gap, found by checking the repos rather than trusting the
+README's claims:** the v1 repo's README reports "iPhone 15 (A16 Bionic):
+146.72 FPS, CoreML" and lists "Edge-Ready: CoreML" as a highlight, but
+**v1 contains no CoreML export script or conversion steps at all** — only
+`Inference_Image_ONNX.py` / `Inference_Video_ONNX.py` / `PTQ_Transfer_ONNX.py`.
+The CoreML export code lives only in **v2**
+(`rt_focuser_v2.py`, needs `coremltools`, flag `--skip-coreml` to disable) —
+but v2's own README states plainly: *"Pretrained checkpoints ... are not
+included in this repository yet,"* only an expected path
+(`weights/rt-focuser-v2-gopro.pth`) with no download source. v1 does
+include real, downloadable pretrained FP32 weights in-repo
+(`Pretrained_Weights/GoPro_RT_Focuser_Standard_256.pth`, confirmed via
+direct README fetch), so **no single repo today offers both a working
+CoreML export path and usable weights** — getting from here to an actual
+`.mlmodel` means either writing your own PyTorch→CoreML conversion for v1's
+architecture (plausible — it's a plain CNN U-shape, no documented exotic
+ops — but unverified by this run) or waiting on v2 to publish weights. The
+146.72 FPS number itself is therefore the authors' claim, not something
+this run could reproduce from the repo contents.
+
+**Which failure mode: motion blur.** This does nothing for camouflage — a
+visually sharp, low-contrast clubhead against dark clothing has nothing to
+deblur.
+
+**Why it matters for this model specifically, and why it's not a clear
+win:** deblur-as-preprocessing is exactly category (2) of the brief's
+rotation list, and this is a genuinely new find in that this project's
+*own* on-device deployment path (CoreML on iPhone) is for once the thing
+being measured, not inferred. But two things cut against acting on it
+quickly. First, GoPro_Large is handheld-camera/driving-scene blur — mixed
+camera-shake and object motion in outdoor/urban footage, not a small
+object moving fast against a complex background; there's no evidence here
+that a model trained on that distribution restores a blurred *golf
+clubhead* usefully, and RT-Focuser's own reported quality (30.67 PSNR,
+0.9005 SSIM on GoPro) is explicitly the *weakest* of the baselines it's
+compared against in its own table (STSM 33.41/0.9512, MIMO-UNet
+31.73/0.9500) — it traded quality for speed. Second, and more important:
+the Sayed & Brostow entry already logged in this file on 2026-12-09 found
+that for a closely analogous blur problem, **deblurring-as-preprocessing
+was one of the weaker remedies they tested**, beaten by fixing how blurred
+boxes get labeled. This entry doesn't contradict that finding — it adds a
+second, independent reason to be skeptical of reaching for a deblur model
+as the fix, on top of the one already in this log, rather than a reason to
+prioritize it.
+
+**Effort vs payoff:** Medium effort — the fastest real test is a narrow
+spike, not an integration: pull the in-repo pretrained weights, run them
+over a handful of this project's own known-blurred failing frames, and
+look at whether clubhead edges firm up at all before spending the time to
+build a CoreML export pipeline that doesn't exist yet anywhere today. Skip
+straight to pipeline integration and the added latency (an extra
+model pass ahead of YOLO11n, on top of 146 FPS being an unverified claim
+for the combined pipeline) is being bought on spec. Payoff is speculative
+and now has two independent reasons to discount it (domain mismatch to
+GoPro's blur type; this project's own logged Sayed & Brostow finding) —
+treat this as a cheap, low-priority experiment to maybe run, not a
+recommended fix.
