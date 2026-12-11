@@ -1067,3 +1067,127 @@ and now has two independent reasons to discount it (domain mismatch to
 GoPro's blur type; this project's own logged Sayed & Brostow finding) —
 treat this as a cheap, low-priority experiment to maybe run, not a
 recommended fix.
+
+---
+
+## 2026-12-11 — Ultralytics YOLO11's native OBB (oriented bounding box) task: a built-in, no-new-dependency way to test the "fix the blur-box geometry" hypothesis two papers in this log already point to
+
+**Note on branch provenance:** a branch named `research/clubhead-2026-12-11`
+already exists in this repo, but it was created directly from the old
+`mvp/club-path-replay` base commit rather than from `research/clubhead-
+2026-12-10`, so it is missing every prior entry in this log and its one
+entry (GolfPose) duplicates the GolfPose entry already logged on
+2026-12-08 above. This branch (`-corrected`) is built on top of
+`research/clubhead-2026-12-10` instead, so the log stays append-only and
+intact. Don't merge the broken `2026-12-11` branch; this one supersedes it.
+
+**What it is:** `obb` is one of Ultralytics' built-in training/export tasks
+for the exact YOLO11 family this project already depends on (YOLO11n,
+confirmed by the SAHI and SwingTrace entries above). Instead of an
+axis-aligned box (`x, y, w, h`), the label format is four corner points
+per object (`class_index x1 y1 x2 y2 x3 y3 x4 y4`, normalized 0–1), and the
+model internally regresses `xywhr` — center, width, height, **and a
+rotation angle**. It is not a new architecture family to adopt or a paper
+to reimplement; it's a model-config swap (`yolo11n-obb.yaml` instead of
+`yolo11n.yaml`) inside the same CLI/codebase this project is already
+built on.
+
+**URL (all fetched/checked directly today, not from search summaries):**
+- Model config: https://raw.githubusercontent.com/ultralytics/ultralytics/main/ultralytics/cfg/models/11/yolo11-obb.yaml
+  — confirmed present on `main`, an OBB-task YOLO11 variant across all five
+  n/s/m/l/x scales.
+- Label format / task docs:
+  https://raw.githubusercontent.com/ultralytics/ultralytics/main/docs/en/tasks/obb.md
+  — confirmed the `x1 y1 x2 y2 x3 y3 x4 y4` format described above.
+  (`docs.ultralytics.com` itself is outside this sandbox's allowed network
+  domains, same block earlier entries hit — used the raw doc source
+  instead, which is the actual content, not a mirror.)
+- Pretrained nano weights: confirmed **downloadable right now** —
+  `curl -sIL https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n-obb.pt`
+  returned `HTTP/1.1 200 OK`, `Content-Length: 5795654`, redirecting
+  through `release-assets.githubusercontent.com` as a real binary
+  download, not a dead link.
+- DOTA dataset license page (for the question below):
+  https://raw.githubusercontent.com/ultralytics/ultralytics/main/docs/en/datasets/obb/dota-v2.md
+
+**Licence — two separate questions, and they point different ways:**
+1. **The code/architecture** (`yolo11-obb.yaml`, the OBB head itself) is
+   part of the Ultralytics `ultralytics` package, AGPL-3.0 — the exact same
+   constraint already flagged twice in this log (2026-12-09 SAHI entry,
+   2026-12-10 SwingTrace entry). Nothing new here: it's the same licence
+   question this project already has to resolve for YOLO11n detect, not a
+   new one introduced by using the OBB task specifically.
+2. **The pretrained `yolo11n-obb.pt` weights are a different, new question**
+   — they were trained on DOTAv1, whose licence this project has not
+   checked before. Fetched the Ultralytics docs page verbatim: *"All images
+   and associated annotations in the DOTAv1 dataset can be used for
+   **academic purposes only**; **commercial use is prohibited**."*
+   Ultralytics' own docs add their position that this restriction "applies
+   to the source dataset rather than to pretrained or fine-tuned model
+   weights" — but that is Ultralytics' self-serving interpretation, not a
+   grant from DOTA's rights holder (Wuhan University's CAPTAIN lab), and a
+   second independent reproduction of the DOTAv2 terms found via search
+   goes further: "redistribution, modification, **or commercial use** of
+   this dataset or any portion of it is strictly prohibited without
+   explicit permission from the copyright holder." **Do not treat
+   `yolo11n-obb.pt` as commercially clear to use as a fine-tuning starting
+   checkpoint without resolving this** — it is a real open question, not a
+   green light, unlike the COCO-pretrained YOLO11n detect weights this
+   project presumably already starts from.
+
+**Which failure mode: motion blur, directly.** This is the most concrete,
+lowest-new-engineering candidate this log has found for the specific,
+already-measured symptom in the brief: median labelled box elongation of
+only 1.60 (p90 3.01) despite `docs/labeling-spec.md` instructing annotators
+to box the full motion-blur streak. An axis-aligned box drawn tightly
+around a *diagonal* streak must either include a large wedge of empty
+background to fully contain it, or be under-drawn to keep the box tight —
+exactly the ambiguity that would produce low measured elongation even when
+annotators are trying to follow the "box the full streak" rule. A rotated
+box removes that forced trade-off: it can be tight along the streak's own
+axis and tight perpendicular to it at the same time, for any angle.
+
+**Why it helps this model specifically:** this is the same underlying
+insight as two entries already in this log — BlurBall (2026-12-08: label
+blur as center + length + orientation, not a single streak bbox) and
+Sayed & Brostow (2026-12-09: "custom label generation to resolve spatial
+ambiguity in blurred boxes" was their single biggest lever, ahead of
+deblurring or architecture changes). Both of those required either a
+different sport's unlicensed dataset or a paper to reimplement from
+scratch with no code. OBB is the same geometric idea (`xywhr` *is*
+center + extent + orientation) already built, maintained, and
+CoreML-exportable inside the exact training library and exact model
+family (YOLO11n) this project already runs — so it's the first lead in
+this log that lets the "fix the box geometry, not just the data volume"
+hypothesis be tested without adopting new code or a new dependency.
+Checked specifically for this project's CoreML/on-device deployment target
+(fetched `ultralytics/engine/exporter.py` directly): OBB models **do**
+export to CoreML today, with one real cost — CoreML's embedded NMS is
+only wired up for `detect`/`segment`/`pose` tasks, so an OBB export forces
+`nms=None` and NMS/box-selection has to happen in app code instead of
+on-device CoreML. Given this project's labeling spec already enforces
+"exactly one clubhead box per frame," per-frame top-1 confidence selection
+(which a software selection step apparently already exists to do, per the
+brief's "85.9% software selection ceiling") is a smaller lift than
+general multi-object NMS would be — but it is still a real, non-zero
+integration change, not a drop-in swap.
+
+**Effort vs payoff:** Medium effort, concretely scoped, no new dependency.
+The real cost is re-annotation, not code: existing axis-aligned boxes
+can't be mechanically converted to oriented boxes (an axis-aligned box
+carries no angle information to recover), so testing this means
+re-labeling a *subset* of already-collected frames — specifically the
+known-blurred ones — with an angle, training a `yolo11n-obb` variant
+(initialized from random weights to sidestep the DOTA licence question
+above, accepting slower convergence, rather than from `yolo11n-obb.pt`),
+and A/B-ing box-fit/elongation and detection rate against the current
+axis-aligned model on held-out blurred frames. That's a real spike (new
+annotation tooling for angle, a second training run, Swift-side top-1
+selection logic in place of CoreML NMS) — not a config flip — but it is
+testable entirely on data already on hand, doesn't wait on the still-open
+indoor/low-light footage gap, and directly tests a hypothesis two
+independent outside sources already support rather than a novel guess.
+Resolve the DOTA-weights licence question (or just train from scratch) as
+a precondition, not an afterthought — don't let Ultralytics' own
+self-interested reading of "source dataset vs. weights" substitute for an
+actual legal answer if anyone later reaches for `yolo11n-obb.pt` directly.
