@@ -1191,3 +1191,57 @@ Resolve the DOTA-weights licence question (or just train from scratch) as
 a precondition, not an afterthought — don't let Ultralytics' own
 self-interested reading of "source dataset vs. weights" substitute for an
 actual legal answer if anyone later reaches for `yolo11n-obb.pt` directly.
+
+---
+
+## 2026-12-11 (second entry) — CaddieSet (CVPR 2025 workshop): MIT-licensed, but it's a CSV of derived features with zero imagery — verified dead end for this model, not a lead
+
+**Area:** (a) commercial-licensable golf datasets, specifically checking a
+brand-new (arXiv, Aug 2025) CVPR workshop release for the indoor/low-light
+footage gap this log has flagged as unaddressed.
+
+**What it is:** [CaddieSet](https://arxiv.org/abs/2508.20491) ("CaddieSet: A
+Golf Swing Dataset with Human Joint Features and Ball Information", Jung et
+al., CVPR 2025 CVSports workshop). Code/data repo:
+[github.com/damilab/CaddieSet](https://github.com/damilab/CaddieSet)
+— confirmed live and current today.
+
+**Verified today:**
+- **Licence, quoted verbatim** (fetched directly via
+  `raw.githubusercontent.com/damilab/CaddieSet/main/LICENSE`): standard MIT,
+  "Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software..." —
+  **commercial use permitted.**
+- **Contents, verified by fetching the repo's `data/` listing directly:**
+  the entire dataset is **one file, `data/CaddieSet.csv`**. No video, no
+  images, no bounding boxes, no annotation files of any kind — confirmed by
+  listing the folder, not inferred from the README. The CSV holds per-shot
+  launch-monitor metrics (Distance, Carry, BallSpeed, spin axis, direction
+  angle) plus ~22 named posture-feature columns (HIP-ROTATION,
+  SPINE-ANGLE, WEIGHT-SHIFT, etc.) derived from a prior CV pose pipeline —
+  the *outputs* of someone else's pose model, not frames or ground-truth
+  boxes. 1,757 shots from 8 golfers, FACEON/DTL views, captured via an
+  unspecified "camera-based launch monitor" (indoor/outdoor/lighting not
+  stated anywhere in the README).
+
+**Which failure mode:** Neither, in practice. It was checked against (a)
+specifically for indoor/simulator footage, since launch-monitor capture
+*sounds* indoor-bay-adjacent — but there is no footage to inherit, so it
+cannot speak to camouflage or motion blur either.
+
+**Why it doesn't help this model:** a clubhead detector needs images (or
+video) with clubhead boxes. CaddieSet has neither — it's a tabular
+biomechanics/ball-flight dataset, one level removed from any pixel data.
+Even its permissive MIT licence is moot: there's nothing here to train on,
+license status notwithstanding. This differs from the GolfPose entry
+(2026-12-08) in this log, which does have real images via mocap-projected
+keypoints behind an access gate — GolfPose is a real if-gated lead, this
+is not a lead at all.
+
+**Effort vs. payoff:** Low effort to rule out (one repo fetch, one file
+listing), zero payoff. Logged specifically so a future run doesn't re-spend
+time on this one — "CaddieSet" reads like a promising hit in a dataset
+search and isn't.
